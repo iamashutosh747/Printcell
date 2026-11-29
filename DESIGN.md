@@ -135,7 +135,7 @@ Every Print Cell app is a page from a printer's ink swatch book. White chip stoc
 
 These are working tools used at desks and on phones at customer sites, so the world contributes only type, palette, density and one signature move (swatches). Layout, navigation and controls stay the standard ones staff already know.
 
-The portal (printcell.ashutosh-sharma.com) is the reference build. CSRC, DPR, Coverage, Tasks and Stock adopt the same tokens and components.
+The portal (printcell.ashutosh-sharma.com) is the reference build. CSRC, DPR, Coverage, Tasks, Stock and Digital TBO adopt the same tokens and components.
 
 ## Colors
 
@@ -146,6 +146,7 @@ The portal (printcell.ashutosh-sharma.com) is the reference build. CSRC, DPR, Co
 - **Yellow** `#f2c500`: DPR. Text-safe version `#7a5f00`; text on a yellow field is always ink.
 - **Grey** `#7b808a`: Coverage.
 - **Orange** `#ef6c1f`: Stock (stock.ashutosh-sharma.com), the extended-gamut ink that sits beside CMYK on a press. Text-safe version `#ad4a0e`.
+- **Violet** `#6a4fb3`: Digital TBO (digitaltbo.ashutosh-sharma.com), the second extended-gamut ink. Text-safe version `#4c3a94`.
 
 ### DPR statuses
 Black `#3f434b`, Gray `#a5a9b0`, Blue `#3d8dc6`, Red `#d65d69`, Yellow `#e8be3e`, Green `#4ca680`, always in this order (worst first) and always labelled.
@@ -231,5 +232,5 @@ Ink background, white text, with Undo for anything done in place.
 ### Don't:
 - Don't use an app's ink as text colour or as a background for long text.
 - Don't add eyebrow labels, gradient text, glass, or extra shadows.
-- Don't use the Tasks magenta, CSRC cyan, DPR yellow, Coverage grey or Stock orange for anything other than that app.
+- Don't use the Tasks magenta, CSRC cyan, DPR yellow, Coverage grey, Stock orange or Digital TBO violet for anything other than that app.
 - Don't introduce a dark theme; the user asked for light interfaces.

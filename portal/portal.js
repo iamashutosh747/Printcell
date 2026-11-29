@@ -13,7 +13,7 @@
     dpr: { name: "DPR", ink: "var(--y)" },
     coverage: { name: "Coverage", ink: "var(--g)" },
     stock: { name: "Stock", ink: "var(--o)" },
-    tbo: { name: "Digital TBO", ink: "var(--c)" },
+    tbo: { name: "Digital TBO", ink: "var(--v)" },
   };
   const ORDER = ["tasks", "csrc", "dpr", "coverage", "stock", "tbo"];
   // DPR statuses in DPR's own order (worst first), their swatch and what they mean.
