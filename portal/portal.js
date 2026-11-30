@@ -13,8 +13,9 @@
     dpr: { name: "DPR", ink: "var(--y)" },
     coverage: { name: "Coverage", ink: "var(--g)" },
     stock: { name: "Stock", ink: "var(--o)" },
+    tbo: { name: "Digital TBO", ink: "var(--v)" },
   };
-  const ORDER = ["tasks", "csrc", "dpr", "coverage", "stock"];
+  const ORDER = ["tasks", "csrc", "dpr", "coverage", "stock", "tbo"];
   // DPR statuses in DPR's own order (worst first), their swatch and what they mean.
   const STATUSES = [
     ["Black", "var(--s-black)", "Cheque late and credit +30"], ["Gray", "var(--s-gray)", "Cheque past its date"],
@@ -23,7 +24,7 @@
   ];
   const INK_OF = Object.fromEntries(STATUSES.map(([s, ink]) => [s, ink]));
   const DPR_LABEL = { full: "Full report", pdc: "PDC cheques only", agent: "Agent" };
-  const EVENT_LABEL = { sign_in: "Signed in", open_csrc: "Opened CSRC", open_tasks: "Opened Tasks", open_dpr: "Opened DPR", open_coverage: "Opened Coverage", open_stock: "Opened Stock" };
+  const EVENT_LABEL = { sign_in: "Signed in", open_csrc: "Opened CSRC", open_tasks: "Opened Tasks", open_dpr: "Opened DPR", open_coverage: "Opened Coverage", open_stock: "Opened Stock", open_tbo: "Opened Digital TBO" };
   const STOCK_API = "https://stock.ashutosh-sharma.com/api/portal-home";
   // Reorder statuses that need action, as labelled swatches (the same inks the Stock app uses).
   const STOCK_INK = { "Order now": "var(--st-now)", "Order soon": "var(--st-soon)" };

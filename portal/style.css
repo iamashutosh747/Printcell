@@ -4,9 +4,9 @@
   --ink: #1d2024;   --ink-2: #555a62;  --ink-3: #62676f;
   --rule: #e2e4df;  --rule-2: #cdd0ca;
   /* process inks, one per app */
-  --k: #24272b;  --m: #c8237a;  --c: #0093c9;  --y: #f2c500;  --g: #7b808a;  --o: #ef6c1f;
+  --k: #24272b;  --m: #c8237a;  --c: #0093c9;  --y: #f2c500;  --g: #7b808a;  --o: #ef6c1f;  --v: #6a4fb3;
   /* the same inks dark enough for text on white */
-  --m-text: #a3165f;  --c-text: #00698f;  --y-text: #7a5f00;  --o-text: #ad4a0e;
+  --m-text: #a3165f;  --c-text: #00698f;  --y-text: #7a5f00;  --o-text: #ad4a0e;  --v-text: #4c3a94;
   /* Stock reorder statuses that need action */
   --st-now: #c8423f; --st-soon: #e8be3e;
   /* DPR statuses, worst first */
