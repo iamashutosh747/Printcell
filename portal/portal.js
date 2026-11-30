@@ -848,7 +848,8 @@
         const cov = u.coverage_access || covLinked ? "can open" : null;
         const apps = access("var(--m)", "Tasks", acctLabel(roster.task_accounts, u.task_user_id)) + access("var(--c)", "CSRC", acctLabel(roster.csrc_accounts, u.csrc_user_id)) +
           access("var(--y)", "DPR", dpr) + access("var(--g)", "Coverage", cov) +
-          access("var(--o)", "Stock", u.stock_role ? STOCK_LABEL[u.stock_role] : null);
+          access("var(--o)", "Stock", u.stock_role ? STOCK_LABEL[u.stock_role] : null) +
+          access("var(--v)", "Digital TBO", u.tbo_role);
         const state = !u.active ? '<span class="state">Can\'t sign in</span>' : !u.password_set ? '<span class="state warn">Needs a password</span>' : '<span class="state on">Active</span>';
         return '<tr class="pick" data-edit="' + u.id + '" tabindex="0"><td><strong>' + esc(u.full_name) + "</strong>" + (u.is_admin ? " · Admin" : "") +
           '<span class="sub">' + esc(u.username) + "</span></td><td>" + (apps || '<span class="muted">No apps</span>') + "</td>" +
@@ -857,9 +858,11 @@
   }
   $("people-q").addEventListener("input", () => roster && renderPeople());
 
-  function fillSelect(sel, list, linkedField, currentId) {
+  function fillSelect(sel, list, linkedField, currentId, newRoles) {
     const taken = new Set(roster.users.filter((u) => u.id !== editing && u[linkedField]).map((u) => u[linkedField]));
-    sel.innerHTML = '<option value="">No access</option>' + list.map((a) => {
+    // "new:<role>" asks the server to create an account for this person, so nobody needs one made beforehand.
+    sel.innerHTML = '<option value="">No access</option>' +
+      newRoles.map((r) => '<option value="new:' + r[0] + '">Create new account: ' + r[1] + "</option>").join("") + list.map((a) => {
       const other = taken.has(a.id);
       return '<option value="' + a.id + '"' + (other ? " disabled" : "") + ">" + esc(a.full_name + " (" + a.username + ", " + a.role + ")") +
         (a.active ? "" : " – inactive") + (other ? " – linked to someone else" : "") + "</option>";
@@ -886,8 +889,9 @@
     $("e-active").checked = u ? u.active : true;
     $("e-admin").checked = u ? u.is_admin : false;
     $("e-active").disabled = $("e-admin").disabled = !!isSelf;
-    fillSelect($("e-csrc"), roster.csrc_accounts, "csrc_user_id", u && u.csrc_user_id);
-    fillSelect($("e-tasks"), roster.task_accounts, "task_user_id", u && u.task_user_id);
+    fillSelect($("e-csrc"), roster.csrc_accounts, "csrc_user_id", u && u.csrc_user_id, [["engineer", "engineer"], ["manager", "manager"]]);
+    fillSelect($("e-tasks"), roster.task_accounts, "task_user_id", u && u.task_user_id, [["maker", "maker"], ["admin", "admin"]]);
+    $("e-tbo").value = (u && u.tbo_role) || "";
     $("e-coverage").value = u && u.coverage_access ? "yes" : "";
     $("e-stock").value = (u && u.stock_role) || "";
     $("e-dpr").value = (u && u.dpr_role) || "";
@@ -924,7 +928,7 @@
       password: pass || undefined, active: $("e-active").checked, is_admin: $("e-admin").checked,
       csrc_user_id: $("e-csrc").value || null, task_user_id: $("e-tasks").value || null,
       coverage_access: $("e-coverage").value === "yes",
-      stock_role: $("e-stock").value || null,
+      stock_role: $("e-stock").value || null, tbo_role: $("e-tbo").value || null,
       dpr_role: $("e-dpr").value || null, dpr_agent_name: $("e-agent").value || null, dpr_can_export: $("e-export").checked,
     };
     $("e-save").disabled = true; msg.textContent = "";
