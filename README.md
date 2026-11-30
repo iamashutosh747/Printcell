@@ -8,6 +8,7 @@ Backup of the Print Cell web apps and the database changes behind them. Everythi
 | `dpr/` | Customer dues report (DPR): customers, PDC cheques, sent cheques, PDF/Excel exports. | dpr.ashutosh-sharma.com | `dpr-report` |
 | `tasks/` | Tasks: recurring office tasks, makers mark done, an admin approves. Plain static files on the `task_list_*` tables. | tasks.ashutosh-sharma.com | `task-list` |
 | `tasks-legacy/` | The previous compiled Tasks build, kept only to switch back to if needed (deploy with Root Directory `tasks-legacy`). | | |
+| *(other repo)* `digital-tbo` | Digital TBO: stock, consumption and forecast for Konica Minolta consumables. | digitaltbo.ashutosh-sharma.com | `digital-tbo` |
 | `supabase/functions/` | The two server functions behind the portal. | Supabase Edge Functions | |
 | `supabase/migrations/` | SQL for the DPR table renames, the portal tables and the signed-out lockdown. | Supabase database | |
 
@@ -22,6 +23,7 @@ The portal, DPR and Tasks are plain static files: no build step, no dependencies
 - `portal-admin` lets portal admins add people, link accounts, set DPR access and reset passwords. It checks the caller is an active admin on every request.
 - **Open Coverage** (coverage.ashutosh-sharma.com, the `toner-pilferage` repo): the coverage site has its own accounts and signed cookie. The portal posts the person's own token to the coverage site's `/sso` route, which asks the database who they are there (`portal_coverage_identity`) and sets the normal cookie. Only posts from the portal's address are accepted. This relies on the portal sending `Referrer-Policy: strict-origin` (see `portal/vercel.json`): with `no-referrer` or `same-origin` browsers label the post `Origin: null` and the coverage site correctly refuses it.
 - **Open Stock** (stock.ashutosh-sharma.com, the `stock-reorder` repo): same hand-off as Coverage. The portal posts the person's token to the stock site's `/sso` route, which checks it with Supabase Auth, reads `portal_users.stock_role` (`stock` = stock and reorder only, `view` = all reports, `full` = reports, imports and settings) and sets its own signed cookie. Stock re-checks `stock_role` on every page, so removing access takes effect at once.
+- **Open Digital TBO** (digitaltbo.ashutosh-sharma.com, the `digital-tbo` repo, Vercel project `digital-tbo`): same hand-off as Stock. The portal posts the person's token to the app's `/sso` route, which checks it with Supabase Auth. Access is a row in `digital_tbo_access` (roles viewer, editor, admin), managed on the app's own Access page; `portal-launch` checks it and `portal_me()` returns it as `tbo`. Its ink is violet (`--v`).
 - Sign-ins and app opens are logged to `portal_activity` (admins only).
 
 ## Deploying
