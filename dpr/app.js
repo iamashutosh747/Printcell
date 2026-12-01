@@ -571,7 +571,7 @@
   $("list-export-all").addEventListener("click", () => pickBoxes().forEach((b) => (b.checked = true)));
   $("list-export-none").addEventListener("click", () => pickBoxes().forEach((b) => (b.checked = false)));
   $("list-export-open").addEventListener("click", () => {
-    pickBoxes().forEach((b) => (b.checked = filter === "All" || b.value === filter));
+    applyView("default");
     $("list-export-msg").textContent = "";
     openPanel();
   });
@@ -596,9 +596,24 @@
   ];
   $("list-export-cols").insertAdjacentHTML("beforeend", COLS.map((c) => '<label><input type="checkbox" value="' + c.k + '"' + (c.on ? " checked" : "") + ">" + c.label + "</label>").join(""));
   const colBoxes = () => [...$("list-export-cols").querySelectorAll('input[type="checkbox"]')];
+  $("panel").addEventListener("click", (e) => { if (e.target.closest("#list-export-all, #list-export-none, #cols-all, #cols-none, #cols-reset")) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; } });
+  $("panel").addEventListener("change", (e) => { if (e.target.matches('#list-export-st input, #list-export-cols input')) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; } });
   $("cols-all").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = true)));
   $("cols-none").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = false)));
   $("cols-reset").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = COLS.find((c) => c.k === b.value).on)));
+  // Saved views: a view sets the statuses and the columns together.
+  const VIEWS = {
+    default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
+    control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
+  };
+  function applyView(v) {
+    const d = VIEWS[v], st = d.st(), ck = d.cols();
+    pickBoxes().forEach((b) => (b.checked = st.includes(b.value)));
+    colBoxes().forEach((b) => (b.checked = ck.includes(b.value)));
+    $("export-view-note").textContent = d.note;
+    $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  }
+  $("export-view").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) applyView(b.dataset.v); });
   const fmtCol = (col, v) => (v == null ? "–" : col.num ? (col.plain ? String(v) : money(v)) : v);
 
   async function exportList(kind) {
