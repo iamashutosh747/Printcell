@@ -159,7 +159,8 @@
 
   function visibleCustomers() {
     const q = $("search").value.trim().toLowerCase();
-    let list = data.customers.filter((c) => (filter === "All" || c.status === filter) &&
+    const ag = $("cust-agent").value;
+    let list = data.customers.filter((c) => (filter === "All" || c.status === filter) && agentMatch(c, ag) &&
       (!q || (c.customer_name || "").toLowerCase().includes(q) || String(c.gl_code).toLowerCase().includes(q)));
     const sort = $("sort").value;
     if (sort === "due") list = list.slice().sort((a, b) => Number(b.total_due) - Number(a.total_due));
@@ -312,7 +313,15 @@
     el.title = left ? left + " to send" + (over ? ", " + over + " late" : "") : "All cheques sent";
     btn.classList.toggle("has-hot", over > 0);
   }
+  function agentOptions(sel, rows) {
+    const keep = sel.value, names = [...new Set(rows.map((p) => p.agent_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="">All agents</option>' + names.map((n) => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("") +
+      (rows.some((p) => !p.agent_name) ? '<option value="' + NO_AGENT + '">No agent</option>' : "");
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
+  }
   function buildAgents() {
+    agentOptions($("cust-agent"), data.customers);
+    $("cust-agent").classList.toggle("hidden", data.role === "agent");
     const sel = $("pdc-agent"), keep = sel.value, win = pdcWindow();
     const names = [...new Set(win.map((p) => p.agent_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     sel.innerHTML = '<option value="">All agents</option>' + names.map((n) => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("") +
@@ -368,6 +377,8 @@
     renderPdc();
   });
   $("pdc-agent").addEventListener("change", renderPdc);
+  $("cust-agent").addEventListener("change", renderList);
+  $("sent-agent").addEventListener("change", renderSent);
   $("pdc-q").addEventListener("input", renderPdc);
 
   // Pick up ticks made on other devices and newly synced data.
@@ -385,7 +396,7 @@
   // ---------- sent cheques ----------
   let sentRows = [], sentSeq = 0, sentReady = false;
   const sentTerms = () => $("sent-q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const sentFiltered = () => sentRows.filter((r) => termMatch([r.customer_name, r.cheque_no, r.v_number].join(" ").toLowerCase(), sentTerms()));
+  const sentFiltered = () => sentRows.filter((r) => agentMatch(r, $("sent-agent").value) && termMatch([r.customer_name, r.cheque_no, r.v_number].join(" ").toLowerCase(), sentTerms()));
   function setRange(r) {
     const t = data.today;
     const [from, to] = r === "yesterday" ? [addDays(t, -1), addDays(t, -1)] : r === "week" ? [addDays(t, -6), t] : [t, t];
@@ -412,6 +423,7 @@
       const rows = await res.json();
       if (seq !== sentSeq) return;
       sentRows = Array.isArray(rows) ? rows : [];
+      agentOptions($("sent-agent"), sentRows);
       renderSent();
     } catch (e) {
       if (seq !== sentSeq) return;
@@ -424,7 +436,7 @@
     $("sent-counts").innerHTML = "<b>" + plural(rows.length, "cheque", "cheques") + "</b> sent, Rs <b>" + money(total) + "</b>";
     if (!rows.length) { $("sent-table").innerHTML = '<p class="empty" style="padding:24px 18px">No cheques were sent on these dates.</p>'; return; }
     $("sent-table").innerHTML = '<table><thead><tr><th>Sent on</th><th>Customer</th><th class="d-only">Cheque no.</th><th>Cheque date</th><th class="num">Amount</th></tr></thead><tbody>' +
-      rows.map((r) => "<tr><td>" + fmtDate(r.sent_date, true) + '</td><td class="cust"><span>' + esc(r.customer_name || "–") + '</span><small class="m-only">' + esc(r.cheque_no || r.v_number || "") + "</small></td>" +
+      rows.map((r) => "<tr><td>" + fmtDate(r.sent_date, true) + '</td><td class="cust"><span>' + esc(r.customer_name || "–") + '</span><small>' + esc(r.agent_name || "") + '</small><small class="m-only">' + esc(r.cheque_no || r.v_number || "") + "</small></td>" +
         '<td class="d-only">' + esc(r.cheque_no || r.v_number || "–") + "</td><td>" + fmtDate(r.cheque_date, true) + "</td>" + moneyCell(r.amount) + "</tr>").join("") +
       '</tbody><tfoot><tr><td></td><td>Total (' + rows.length + ')</td><td class="d-only"></td><td></td>' + moneyCell(total) + "</tr></tfoot></table>";
   }

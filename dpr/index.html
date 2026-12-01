@@ -94,6 +94,7 @@
             <input id="search" type="search" placeholder="Customer name or GL code" autocomplete="off" aria-label="Search customers">
             <kbd aria-hidden="true">/</kbd>
           </div>
+          <select id="cust-agent" aria-label="Agent"></select>
           <select id="sort" aria-label="Sort customers">
             <option value="risk">Worst status first</option>
             <option value="due">Highest dues first</option>
@@ -195,6 +196,7 @@
             <svg class="ic"><use href="#i-search"/></svg>
             <input id="sent-q" type="search" placeholder="Customer or cheque no." autocomplete="off" aria-label="Find a sent cheque">
           </div>
+          <select id="sent-agent" aria-label="Agent"><option value="">All agents</option></select>
           <button type="button" class="btn quiet" id="sent-export">Export Excel</button>
         </header>
         <div class="filters">
