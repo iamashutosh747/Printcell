@@ -574,14 +574,41 @@
     $("list-export-msg").textContent = "";
     openPanel();
   });
-  $("list-export").addEventListener("click", () => {
-    const msg = $("list-export-msg"), statuses = pickBoxes().filter((b) => b.checked).map((b) => b.value);
+  // Columns the person can choose; everything in the customer view is here.
+  const days = (n) => (n == null ? "–" : plural(Number(n), "day", "days"));
+  const COLS = [
+    { k: "gl", label: "GL code", on: false, get: (c) => String(c.gl_code) },
+    { k: "agent", label: "Agent name", on: true, get: (c, r) => (r && r.agent_name) || c.agent_name || "–" },
+    { k: "status", label: "Status", on: true, get: (c) => c.status || "" },
+    { k: "due", label: "Total dues", num: true, get: (c) => Number(c.total_due || 0) },
+    { k: "pdc", label: "Total PDC", num: true, get: (c) => Number(c.total_pdc || 0) },
+    { k: "credit", label: "Credit days", num: true, plain: true, get: (c) => (c.credit_days == null ? null : Number(c.credit_days)) },
+    { k: "over", label: "Bills past credit", num: true, get: (c) => Number(c.over_credit || 0) },
+    { k: "over30", label: "Past credit + 30", num: true, get: (c) => Number(c.over_credit_30 || 0) },
+    { k: "net", label: "Past credit, not covered by PDC", num: true, get: (c) => Number(c.net_over_credit || 0) },
+    { k: "net30", label: "Past credit + 30, not covered by PDC", num: true, get: (c) => Number(c.net_over_credit_30 || 0) },
+    { k: "lbp", label: "Oldest bill (LBP) days", num: true, plain: true, get: (c) => (c.lbp == null ? null : Number(c.lbp)) },
+    { k: "lbs", label: "Last bill (LBS) days ago", num: true, plain: true, get: (c) => (c.lbs == null ? null : Number(c.lbs)) },
+    { k: "late", label: "Cheques past date", num: true, plain: true, get: (c) => Number(c.overdue_pdc_count || 0) },
+    { k: "lateamt", label: "Overdue cheques total", num: true, get: (c) => sum((pdcsBy[c.gl_code] || []).filter((p) => p.age != null && p.age > 0)) },
+  ];
+  $("list-export-cols").insertAdjacentHTML("beforeend", COLS.map((c) => '<label><input type="checkbox" value="' + c.k + '"' + (c.on ? " checked" : "") + ">" + c.label + "</label>").join(""));
+  const colBoxes = () => [...$("list-export-cols").querySelectorAll('input[type="checkbox"]')];
+  $("cols-all").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = true)));
+  $("cols-none").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = false)));
+  $("cols-reset").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = COLS.find((c) => c.k === b.value).on)));
+  const fmtCol = (col, v) => (v == null ? "–" : col.num ? (col.plain ? String(v) : money(v)) : v);
+
+  async function exportList(kind) {
+    const btn = kind === "xlsx" ? $("list-export-xlsx") : $("list-export"), msg = $("list-export-msg");
+    const statuses = pickBoxes().filter((b) => b.checked).map((b) => b.value);
     if (!statuses.length) { msg.textContent = "Tick at least one status."; return; }
+    const keys = colBoxes().filter((b) => b.checked).map((b) => b.value), cols = COLS.filter((c) => keys.includes(c.k));
     const keepFilter = filter; filter = "All";
     const picked = visibleCustomers().filter((c) => statuses.includes(c.status));
     filter = keepFilter;
-    if (!picked.length) { msg.textContent = "No customers have those statuses" + ($("search").value.trim() ? " with this search." : "."); return; }
-    busy($("list-export"), "Preparing…", async () => {
+    if (!picked.length) { msg.textContent = "No customers have those statuses" + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
+    busy(btn, "Preparing…", async () => {
       msg.textContent = "";
       try {
         const res = await call("dpr_export_customers", { p_code: code });
@@ -589,25 +616,47 @@
         if (!res.ok) throw new Error("load failed");
         const all = await res.json(), by = {};
         all.forEach((r) => { by[String(r.gl_code)] = r; });
-        const rows = picked.map((c) => by[String(c.gl_code)]).filter(Boolean);
-        await ensurePdf();
-        const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
-        const L = 40, so = $("sort"), q = $("search").value.trim(), allSt = statuses.length === STATUSES.length;
-        doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...PDF_INK); doc.text("Customer list", L, 40);
-        doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...PDF_MUTED);
-        doc.text("Data of " + fmtDate(data.report_date) + "     Statuses: " + (allSt ? "All" : statuses.join(", ")) + (q ? "     Search: " + q : "") + "     Sort: " + so.options[so.selectedIndex].text, L, 56);
-        doc.text(STATUSES.filter((s) => statuses.includes(s)).map((s) => s + " " + rows.filter((r) => r.status === s).length).join("   ·   "), L, 70);
-        doc.autoTable({ startY: 82, head: [["Customer name", "Agent name", "Status"]], body: rows.map((r) => [r.customer_name || "", r.agent_name || "–", r.status || ""]),
-          foot: [["Total customers: " + rows.length, "", ""]], showFoot: "lastPage", theme: "grid", margin: { left: L, right: L, bottom: 34 },
-          styles: { fontSize: 9.5, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "linebreak" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT,
-          columnStyles: { 1: { cellWidth: 160 }, 2: { cellWidth: 70, halign: "center", fontStyle: "bold" } },
-          didParseCell: (h) => { if (h.section === "body" && h.column.index === 2) { const c = PDF_ST[h.cell.raw]; if (c) { h.cell.styles.fillColor = c.fill; h.cell.styles.textColor = c.text; } } } });
-        pageNumbers(doc);
-        doc.save("customers-" + (allSt ? "all" : statuses.map((s) => s.toLowerCase()).join("-")) + (q ? "-" + slugify(q) : "") + "-" + data.today + ".pdf");
-        msg.textContent = "Exported " + plural(rows.length, "customer", "customers") + ".";
-      } catch (e) { msg.textContent = "Couldn't create the PDF. Check your connection and try again."; }
+        const items = picked.filter((c) => by[String(c.gl_code)]).map((c) => ({ c, r: by[String(c.gl_code)] }));
+        const name = (x) => x.r.customer_name || x.c.customer_name || "";
+        const so = $("sort"), q = $("search").value.trim(), ag = $("cust-agent"), allSt = statuses.length === STATUSES.length;
+        const agTxt = ag.value ? ag.options[ag.selectedIndex].text : "";
+        const totals = cols.map((col) => (col.num && !col.plain && col.k !== "credit" ? sum(items, (x) => col.get(x.c, x.r)) : null));
+        const stem = "customers-" + (allSt ? "all" : statuses.map((s) => s.toLowerCase()).join("-")) + (agTxt ? "-" + slugify(agTxt) : "") + (q ? "-" + slugify(q) : "") + "-" + data.today;
+        if (kind === "xlsx") {
+          if (!window.XLSX) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+          const aoa = [["Customer name"].concat(cols.map((c) => c.label))];
+          items.forEach((x) => aoa.push([name(x)].concat(cols.map((c) => { const v = c.get(x.c, x.r); return v == null ? "" : v; }))));
+          aoa.push(["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : t))));
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          ws["!cols"] = [{ wch: 38 }].concat(cols.map((c) => ({ wch: c.num ? 18 : c.k === "agent" ? 22 : 12 })));
+          cols.forEach((c, ci) => { if (c.num && !c.plain) for (let i = 1; i < aoa.length; i++) { const cell = ws[XLSX.utils.encode_cell({ r: i, c: ci + 1 })]; if (cell && cell.t === "n") cell.z = "#,##0.00"; } });
+          const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Customers");
+          XLSX.writeFile(wb, stem + ".xlsx");
+        } else {
+          await ensurePdf();
+          const wide = cols.length > 3;
+          const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: wide ? "landscape" : "portrait" });
+          const L = 40;
+          doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...PDF_INK); doc.text("Customer list", L, 40);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...PDF_MUTED);
+          doc.text("Data of " + fmtDate(data.report_date) + "     Statuses: " + (allSt ? "All" : statuses.join(", ")) + (agTxt ? "     Agent: " + agTxt : "") + (q ? "     Search: " + q : "") + "     Sort: " + so.options[so.selectedIndex].text, L, 56);
+          doc.text(STATUSES.filter((s) => statuses.includes(s)).map((s) => s + " " + items.filter((x) => x.c.status === s).length).join("   ·   "), L, 70);
+          const sIdx = cols.findIndex((c) => c.k === "status") + 1, styles = {};
+          cols.forEach((c, i) => { if (c.num) styles[i + 1] = { halign: "right" }; else if (c.k === "agent") styles[i + 1] = { cellWidth: 80 }; else if (c.k === "status") styles[i + 1] = { cellWidth: 70, halign: "center", fontStyle: "bold" }; });
+          doc.autoTable({ startY: 82, head: [["Customer name"].concat(cols.map((c) => c.label))],
+            body: items.map((x) => [name(x)].concat(cols.map((c) => fmtCol(c, c.get(x.c, x.r))))),
+            foot: [["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : money(t))))], showFoot: "lastPage", theme: "grid", margin: { left: L, right: L, bottom: 34 },
+            styles: { fontSize: cols.length > 8 ? 7.5 : 9.5, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "linebreak" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: styles,
+            didParseCell: (h) => { if (sIdx && h.section === "body" && h.column.index === sIdx) { const c = PDF_ST[h.cell.raw]; if (c) { h.cell.styles.fillColor = c.fill; h.cell.styles.textColor = c.text; } } } });
+          pageNumbers(doc);
+          doc.save(stem + ".pdf");
+        }
+        msg.textContent = "Exported " + plural(items.length, "customer", "customers") + ".";
+      } catch (e) { msg.textContent = "Couldn't create the file. Check your connection and try again."; }
     });
-  });
+  }
+  $("list-export").addEventListener("click", () => exportList("pdf"));
+  $("list-export-xlsx").addEventListener("click", () => exportList("xlsx"));
 
   // ---------- panel and toast ----------
   let opener = null;

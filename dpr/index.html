@@ -226,10 +226,12 @@
       <button type="button" class="icon-btn" id="panel-close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
     <div class="panel-body">
-      <p>Customers with these statuses, matching the current search, in the current order. The PDF lists each customer's agent and status.</p>
+      <p>Customers with these statuses, matching the current search and agent, in the current order. Pick the columns you want.</p>
       <fieldset class="pick-st" id="list-export-st"><legend>Statuses</legend></fieldset>
       <p><button type="button" class="link" id="list-export-all">All</button> · <button type="button" class="link" id="list-export-none">None</button></p>
-      <div class="actions"><button type="button" class="btn" id="list-export">Export PDF</button></div>
+      <fieldset class="pick-st" id="list-export-cols"><legend>Columns <small class="muted">(customer name is always included)</small></legend></fieldset>
+      <p><button type="button" class="link" id="cols-all">All</button> · <button type="button" class="link" id="cols-none">None</button> · <button type="button" class="link" id="cols-reset">Name, agent, status</button></p>
+      <div class="actions"><button type="button" class="btn" id="list-export">Export PDF</button><button type="button" class="btn quiet" id="list-export-xlsx">Export Excel</button></div>
       <p class="msg" id="list-export-msg" role="status"></p>
     </div>
   </aside>
