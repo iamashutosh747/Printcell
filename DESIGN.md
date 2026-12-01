@@ -234,3 +234,7 @@ Ink background, white text, with Undo for anything done in place.
 - Don't add eyebrow labels, gradient text, glass, or extra shadows.
 - Don't use the Tasks magenta, CSRC cyan, DPR yellow, Coverage grey, Stock orange or Digital TBO violet for anything other than that app.
 - Don't introduce a dark theme; the user asked for light interfaces.
+
+## DPR and Digital TBO: dashboard look
+
+DPR (customer dues) and Digital TBO share a second look, modelled on the TailAdmin Stock dashboard: a 290px sidebar (collapses to 90px, drawer under 1024px), a 77px header, 16px bordered cards without shadow, Outfit, TailAdmin blue `#465fff`, pill status badges, hand-drawn icons, and a light and dark toggle (`pc_theme`, set before paint). The DPR statuses keep their order and words (Black, Gray, Blue, Red, Yellow, Green) with brighter inks; PDF and Excel exports are unchanged. This supersedes the swatch-book description above for these two apps only.

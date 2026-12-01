@@ -9,14 +9,37 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  // Saved (or system) theme and menu state, set before the first paint so nothing flashes.
+  try { var t = localStorage.getItem("pc_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.dataset.theme = t; document.documentElement.dataset.nav = localStorage.getItem("pc_nav") || "open"; } catch (e) {}
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-logo" viewBox="0 0 20 20"><path d="M5.5 3.5h9v13l-2-1.3-2.5 1.3-2.5-1.3-2 1.3zM8 7.5h4M8 10.5h4" /></symbol>
+      <symbol id="i-users" viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="2.6" /><path d="M2.5 16c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5" /><circle cx="14" cy="7.5" r="2" /><path d="M14.5 11.8c2 .3 3.2 1.7 3.2 4" /></symbol>
+      <symbol id="i-cheque" viewBox="0 0 20 20"><rect x="2.5" y="4.5" width="15" height="11" rx="2" /><path d="M5.5 8.5h5M5.5 11.5h3M13 13l1.2-3.5L16 8" /></symbol>
+      <symbol id="i-sent" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" /><path d="m6.8 10.2 2.2 2.2 4.2-4.4" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5" /><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 20 20"><path d="M16.5 11.5A6.8 6.8 0 0 1 8.5 3.5a6.8 6.8 0 1 0 8 8z" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 10h8.5M3.5 14h13" /></symbol>
+      <symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></symbol>
+      <symbol id="i-close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></symbol>
+      <symbol id="i-chev" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" /></symbol>
+      <symbol id="i-apps" viewBox="0 0 20 20"><circle cx="5" cy="5" r="1.5" /><circle cx="10" cy="5" r="1.5" /><circle cx="15" cy="5" r="1.5" /><circle cx="5" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="15" cy="10" r="1.5" /><circle cx="5" cy="15" r="1.5" /><circle cx="10" cy="15" r="1.5" /><circle cx="15" cy="15" r="1.5" /></symbol>
+      <symbol id="i-logout" viewBox="0 0 20 20"><path d="M8 3.5H4.5v13H8" /><path d="M12 6.5 15.5 10 12 13.5M15.5 10H8" /></symbol>
+      <symbol id="i-user" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3" /><path d="M3.5 17c0-3.2 2.9-5 6.5-5s6.5 1.8 6.5 5" /></symbol>
+    </defs>
+  </svg>
+
   <!-- Access code -->
   <main class="signin hidden" id="login-view">
     <form id="login" class="sheet signin-sheet" autocomplete="off">
-      <div class="signin-ink" aria-hidden="true"></div>
+      <span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#i-logo"/></svg></span>
       <div class="signin-body">
         <h1>Customer dues</h1>
         <p class="lede">Enter your access code to open the report, or sign in through the <a href="https://printcell.ashutosh-sharma.com/">Print Cell portal</a>.</p>
@@ -31,25 +54,43 @@
 
   <div class="shell hidden" id="shell">
     <aside class="rail" aria-label="DPR">
-      <div class="who"><strong>Customer dues</strong><span id="asof"></span></div>
-      <nav class="views" id="views" aria-label="Views">
-        <button type="button" class="view-btn" data-view="customers"><span>Customers</span><small id="n-customers"></small></button>
-        <button type="button" class="view-btn" data-view="pdc"><span>Cheques to send</span><small id="n-pdc"></small></button>
-        <button type="button" class="view-btn" data-view="sent"><span>Sent cheques</span><small></small></button>
+      <div class="brand"><span class="brand-mark"><svg class="ic"><use href="#i-logo"/></svg></span><strong>DPR</strong></div>
+      <nav class="nav-group" aria-label="Views">
+        <p class="nav-label"><span>Menu</span></p>
+        <div class="views" id="views">
+          <button type="button" class="view-btn" data-view="customers" title="Customers"><svg class="ic"><use href="#i-users"/></svg><span class="t">Customers</span><span class="pill mute" id="n-customers"></span></button>
+          <button type="button" class="view-btn" data-view="pdc" title="Cheques to send"><svg class="ic"><use href="#i-cheque"/></svg><span class="t">Cheques to send</span><span class="pill mute" id="n-pdc"></span></button>
+          <button type="button" class="view-btn" data-view="sent" title="Sent cheques"><svg class="ic"><use href="#i-sent"/></svg><span class="t">Sent cheques</span></button>
+        </div>
       </nav>
-      <nav class="rail-foot" aria-label="Account">
-        <a href="https://printcell.ashutosh-sharma.com/" id="portal-link" class="hidden">All apps</a>
-        <button type="button" id="signout">Sign out</button>
-      </nav>
+      <p class="rail-foot rail-note">Print Cell</p>
     </aside>
+    <div class="scrim-nav" id="scrim-nav"></div>
 
-    <div class="main">
+    <div class="col">
+      <header class="topbar">
+        <div class="grow">
+          <button type="button" class="icon-btn bordered" id="nav-toggle" aria-label="Show or hide the menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+          <span class="fresh" id="asof"></span>
+        </div>
+        <button type="button" class="icon-btn bordered" id="theme-toggle" aria-label="Switch to dark theme"><svg class="ic" id="theme-ic"><use href="#i-moon"/></svg></button>
+        <div class="user" id="user">
+          <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false"><span class="avatar" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><span class="nm">Customer dues<small id="user-role"></small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          <div class="menu hidden" id="user-menu" role="menu">
+            <div class="who"><b>Customer dues</b><span id="user-role-long"></span></div>
+            <a role="menuitem" href="https://printcell.ashutosh-sharma.com/" id="portal-link" class="hidden"><svg class="ic"><use href="#i-apps"/></svg>All Print Cell apps</a>
+            <button type="button" role="menuitem" id="signout"><svg class="ic"><use href="#i-logout"/></svg>Sign out</button>
+          </div>
+        </div>
+      </header>
+
+    <main class="main">
       <!-- Customers -->
-      <main class="view hidden" id="customers-view">
+      <section class="view hidden" id="customers-view">
         <header class="bar">
           <h1>Customers</h1>
           <div class="search">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+            <svg class="ic"><use href="#i-search"/></svg>
             <input id="search" type="search" placeholder="Customer name or GL code" autocomplete="off" aria-label="Search customers">
             <kbd aria-hidden="true">/</kbd>
           </div>
@@ -75,11 +116,11 @@
             <article id="detail" class="detail hidden">
               <button type="button" class="link back-sm" id="detail-back">Back to customers</button>
               <header class="d-head">
-                <div class="d-sw" id="d-sw"><i></i><b id="d-status"></b></div>
                 <div class="d-who">
                   <h2 id="d-name"></h2>
                   <p class="muted" id="d-code"></p>
                 </div>
+                <div class="d-sw" id="d-sw"><i></i><b id="d-status"></b></div>
                 <button type="button" class="btn quiet small" id="cust-export">Export PDF</button>
               </header>
               <p class="why" id="d-why"></p>
@@ -120,14 +161,14 @@
             </article>
           </section>
         </div>
-      </main>
+      </section>
 
       <!-- Cheques to send -->
-      <main class="view hidden" id="pdc-view">
+      <section class="view hidden" id="pdc-view">
         <header class="bar">
           <h1>Cheques to send</h1>
           <div class="search">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+            <svg class="ic"><use href="#i-search"/></svg>
             <input id="pdc-q" type="search" placeholder="Customer, PDC no. or cheque no." autocomplete="off" aria-label="Find a cheque">
           </div>
           <select id="pdc-agent" aria-label="Agent"></select>
@@ -144,14 +185,14 @@
         <div class="progress" id="pdc-progress"></div>
         <p class="msg error" id="pdc-msg" role="status"></p>
         <section class="sheet flush"><div class="tbl-wrap" id="pdc-table"></div></section>
-      </main>
+      </section>
 
       <!-- Sent cheques -->
-      <main class="view hidden" id="sent-view">
+      <section class="view hidden" id="sent-view">
         <header class="bar">
           <h1>Sent cheques</h1>
           <div class="search">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+            <svg class="ic"><use href="#i-search"/></svg>
             <input id="sent-q" type="search" placeholder="Customer or cheque no." autocomplete="off" aria-label="Find a sent cheque">
           </div>
           <button type="button" class="btn quiet" id="sent-export">Export Excel</button>
@@ -170,7 +211,8 @@
         <p class="sum-line" id="sent-counts"></p>
         <p class="msg error" id="sent-msg" role="status"></p>
         <section class="sheet flush"><div class="tbl-wrap" id="sent-table"></div></section>
-      </main>
+      </section>
+    </main>
     </div>
   </div>
 
@@ -179,8 +221,7 @@
   <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
     <header class="panel-head">
       <h2 id="panel-title">Export the customer list</h2>
-      <button type="button" class="icon-btn" id="panel-close" aria-label="Close">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      <button type="button" class="icon-btn" id="panel-close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
     <div class="panel-body">
       <p>Customers with these statuses, matching the current search, in the current order. The PDF lists each customer's agent and status.</p>

@@ -111,7 +111,7 @@
 
   // ---------- data ----------
   let data = null, billsBy = {}, pdcsBy = {}, byGl = new Map();
-  let filter = "All", selected = null, ageFilter = null, view = "customers", fanned = false;
+  let filter = "All", selected = null, ageFilter = null, view = "customers";
   function applyData(d) {
     data = d;
     data.customers = data.customers || [];
@@ -131,6 +131,7 @@
     document.querySelectorAll(".view-btn").forEach((b) => { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     ["customers", "pdc", "sent"].forEach((x) => $(x + "-view").classList.toggle("hidden", x !== v));
     document.body.classList.toggle("fit", v === "customers");
+    $("shell").classList.remove("drawer");
     ss.set("dpr_view", v);
     if (v === "customers") { renderDeck(); renderList(); }
     if (v === "pdc") { renderPdc(); refreshQuiet(); }
@@ -148,7 +149,6 @@
     deck.innerHTML = tiles.map((t, i) =>
       '<button type="button" class="sw' + (t.list.length ? "" : " zero") + '" data-status="' + t.key + '" aria-pressed="' + (filter === t.key) +
       '" style="--s:' + t.ink + ";--n:" + i + '"><i></i><span><b>' + t.list.length + "</b><small>" + t.label + "</small><small>Rs " + short(sum(t.list, (c) => c.total_due)) + "</small></span></button>").join("");
-    if (!fanned) { deck.classList.add("fan"); fanned = true; setTimeout(() => deck.classList.remove("fan"), 1200); }
   }
   $("deck").addEventListener("click", (e) => {
     const b = e.target.closest(".sw");
@@ -260,7 +260,7 @@
         }).join("") + '</tbody><tfoot><tr><td colspan="3">Total</td>' + moneyCell(sum(pdcs)) + "</tr></tfoot></table>";
     }
     $("detail").classList.remove("hidden");
-    $("detail-pane").scrollTop = 0;
+    $("detail-pane").scrollTop = 0; if (c) window.scrollTo(0, 0);
     if (matchMedia("(max-width: 760px)").matches) $("detail-pane").scrollIntoView({ block: "start" });
   }
   function renderBills(c) {
@@ -306,7 +306,11 @@
   }
   function paintPdcCount() {
     const win = pdcWindow(), left = win.filter((p) => !p.sent).length, over = win.filter((p) => !p.sent && pdcStatus(p) === "Overdue").length;
-    $("n-pdc").innerHTML = left ? left + " to send" + (over ? ' · <span class="late">' + over + " late</span>" : "") : "All sent";
+    const el = $("n-pdc"), btn = document.querySelector('.view-btn[data-view="pdc"]');
+    el.className = "pill " + (over ? "hot" : left ? "mute" : "done");
+    el.textContent = !left ? "All sent" : over ? over + " late" : String(left);
+    el.title = left ? left + " to send" + (over ? ", " + over + " late" : "") : "All cheques sent";
+    btn.classList.toggle("has-hot", over > 0);
   }
   function buildAgents() {
     const sel = $("pdc-agent"), keep = sel.value, win = pdcWindow();
@@ -639,6 +643,8 @@
     document.querySelector('.view-btn[data-view="pdc"]').classList.toggle("hidden", agentOnly);
     document.querySelector('.view-btn[data-view="sent"]').classList.toggle("hidden", agentOnly);
     $("portal-link").classList.toggle("hidden", !portal);
+    const roleName = pdcOnly ? "Cheques only" : agentOnly ? "Agent" : "Full access";
+    $("user-role").textContent = roleName; $("user-role-long").textContent = roleName + " on DPR";
     $("list-export-open").classList.toggle("hidden", d.can_export !== true);
     buildAgents();
     const want = ss.get("dpr_view");
@@ -674,6 +680,26 @@
     $("search").value = "";
     showLogin("");
   });
+
+  // ---------- shell: theme, side menu, user menu ----------
+  const root = document.documentElement, store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } };
+  function paintTheme() {
+    const dark = root.dataset.theme === "dark", b = $("theme-toggle");
+    b.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme"); b.title = dark ? "Light theme" : "Dark theme";
+    $("theme-ic").setAttribute("href", dark ? "#i-sun" : "#i-moon");
+  }
+  $("theme-toggle").addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; root.dataset.theme = t; store("pc_theme", t); paintTheme(); });
+  paintTheme();
+  $("nav-toggle").addEventListener("click", () => {
+    if (window.matchMedia("(min-width: 1024px)").matches) { const n = root.dataset.nav === "mini" ? "open" : "mini"; root.dataset.nav = n; store("pc_nav", n); }
+    else $("shell").classList.toggle("drawer");
+  });
+  $("scrim-nav").addEventListener("click", () => $("shell").classList.remove("drawer"));
+  const menu = $("user-menu"), ubtn = $("user-btn");
+  const setMenu = (o) => { menu.classList.toggle("hidden", !o); ubtn.setAttribute("aria-expanded", String(o)); };
+  ubtn.addEventListener("click", () => setMenu(menu.classList.contains("hidden")));
+  document.addEventListener("mousedown", (e) => { if (!$("user").contains(e.target)) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMenu(false); $("shell").classList.remove("drawer"); } });
 
   const handoff = takePortalHandoff();
   if (handoff) { portal = handoff; ss.set(PORTAL_KEY, JSON.stringify(portal)); ss.del(STORE_KEY); open(null, false); }
