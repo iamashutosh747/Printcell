@@ -342,3 +342,4 @@ tr.dim td { color: var(--muted); }
 }
 .detail-pane { scroll-margin-top: calc(var(--header) + 12px); }
 input[type="checkbox"] { flex: none; }
+@media (min-width: 1281px) { .facts div:last-child:nth-child(3n+1) { grid-column: 1 / -1; } }

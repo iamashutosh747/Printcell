@@ -239,9 +239,10 @@
 
     const pdcs = pdcsBy[c.gl_code] || [];
     const overdueAmt = sum(pdcs.filter((p) => p.age != null && p.age > 0));
+    const netOf = (x) => Number(x.total_due || 0) - Number(x.total_pdc || 0);
     const fact = (k, v, bad) => "<div><dt>" + k + "</dt><dd" + (bad ? ' class="bad"' : "") + ">" + v + "</dd></div>";
     $("facts").innerHTML =
-      fact("Total dues", money(c.total_due), Number(c.total_due) < 0) + fact("Total PDC", money(c.total_pdc)) + fact("Credit", c.credit_days != null ? plural(c.credit_days, "day", "days") : "–") +
+      fact("Total dues", money(c.total_due), Number(c.total_due) < 0) + fact("Total PDC", money(c.total_pdc)) + fact("Net amount (dues − PDC)", money(netOf(c)), netOf(c) < 0) + fact("Credit", c.credit_days != null ? plural(c.credit_days, "day", "days") : "–") +
       fact("Bills past credit", money(c.over_credit), Number(c.over_credit) > 0) + fact("Past credit + 30", money(c.over_credit_30), Number(c.over_credit_30) > 0) +
       fact("Oldest bill (LBP)", c.lbp != null ? plural(c.lbp, "day", "days") : "–") +
       fact("Last bill (LBS)", c.lbs != null ? plural(c.lbs, "day", "days") + " ago" : "–") +
@@ -582,6 +583,7 @@
     { k: "status", label: "Status", on: true, get: (c) => c.status || "" },
     { k: "due", label: "Total dues", num: true, get: (c) => Number(c.total_due || 0) },
     { k: "pdc", label: "Total PDC", num: true, get: (c) => Number(c.total_pdc || 0) },
+    { k: "netamt", label: "Net amount (dues − PDC)", num: true, get: (c) => Number(c.total_due || 0) - Number(c.total_pdc || 0) },
     { k: "credit", label: "Credit days", num: true, plain: true, get: (c) => (c.credit_days == null ? null : Number(c.credit_days)) },
     { k: "over", label: "Bills past credit", num: true, get: (c) => Number(c.over_credit || 0) },
     { k: "over30", label: "Past credit + 30", num: true, get: (c) => Number(c.over_credit_30 || 0) },
