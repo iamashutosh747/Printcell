@@ -596,19 +596,20 @@
   ];
   $("list-export-cols").insertAdjacentHTML("beforeend", COLS.map((c) => '<label><input type="checkbox" value="' + c.k + '"' + (c.on ? " checked" : "") + ">" + c.label + "</label>").join(""));
   const colBoxes = () => [...$("list-export-cols").querySelectorAll('input[type="checkbox"]')];
-  $("panel").addEventListener("click", (e) => { if (e.target.closest("#list-export-all, #list-export-none, #cols-all, #cols-none, #cols-reset")) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; } });
-  $("panel").addEventListener("change", (e) => { if (e.target.matches('#list-export-st input, #list-export-cols input')) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; } });
+  $("panel").addEventListener("click", (e) => { if (e.target.closest("#list-export-all, #list-export-none, #cols-all, #cols-none, #cols-reset")) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; pdcOnly = false; } });
+  $("panel").addEventListener("change", (e) => { if (e.target.matches('#list-export-st input, #list-export-cols input')) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; pdcOnly = false; } });
   $("cols-all").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = true)));
   $("cols-none").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = false)));
   $("cols-reset").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = COLS.find((c) => c.k === b.value).on)));
   // Saved views: a view sets the statuses and the columns together.
-  const VIEWS = {
+  let pdcOnly = false; const PDC_LABELS = { due: "Total current dues", pdc: "Total PDCs", netamt: "Net amount remaining" }; const VIEWS = {
     default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
+    pdc: { note: "Customers with a PDC: current dues, total PDCs and the net amount remaining.", st: () => STATUSES, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
   };
   function applyView(v) {
-    const d = VIEWS[v], st = d.st(), ck = d.cols();
+    const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
     pickBoxes().forEach((b) => (b.checked = st.includes(b.value)));
     colBoxes().forEach((b) => (b.checked = ck.includes(b.value)));
     $("export-view-note").textContent = d.note;
@@ -621,11 +622,11 @@
     const btn = kind === "xlsx" ? $("list-export-xlsx") : $("list-export"), msg = $("list-export-msg");
     const statuses = pickBoxes().filter((b) => b.checked).map((b) => b.value);
     if (!statuses.length) { msg.textContent = "Tick at least one status."; return; }
-    const keys = colBoxes().filter((b) => b.checked).map((b) => b.value), cols = COLS.filter((c) => keys.includes(c.k));
+    const keys = colBoxes().filter((b) => b.checked).map((b) => b.value), cols = COLS.filter((c) => keys.includes(c.k)).map((c) => (pdcOnly && PDC_LABELS[c.k] ? { ...c, label: PDC_LABELS[c.k] } : c));
     const keepFilter = filter; filter = "All";
-    const picked = visibleCustomers().filter((c) => statuses.includes(c.status));
+    const picked = visibleCustomers().filter((c) => statuses.includes(c.status) && (!pdcOnly || Number(c.total_pdc || 0) > 0));
     filter = keepFilter;
-    if (!picked.length) { msg.textContent = "No customers have those statuses" + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
+    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a PDC" : "those statuses") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
     busy(btn, "Preparing…", async () => {
       msg.textContent = "";
       try {
@@ -639,7 +640,7 @@
         const so = $("sort"), q = $("search").value.trim(), ag = $("cust-agent"), allSt = statuses.length === STATUSES.length;
         const agTxt = ag.value ? ag.options[ag.selectedIndex].text : "";
         const totals = cols.map((col) => (col.num && !col.plain && col.k !== "credit" ? sum(items, (x) => col.get(x.c, x.r)) : null));
-        const stem = "customers-" + (allSt ? "all" : statuses.map((s) => s.toLowerCase()).join("-")) + (agTxt ? "-" + slugify(agTxt) : "") + (q ? "-" + slugify(q) : "") + "-" + data.today;
+        const stem = "customers-" + (pdcOnly ? "pdc-" : "") + (allSt ? "all" : statuses.map((s) => s.toLowerCase()).join("-")) + (agTxt ? "-" + slugify(agTxt) : "") + (q ? "-" + slugify(q) : "") + "-" + data.today;
         if (kind === "xlsx") {
           if (!window.XLSX) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
           const aoa = [["Customer name"].concat(cols.map((c) => c.label))];
