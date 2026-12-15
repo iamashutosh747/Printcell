@@ -602,7 +602,7 @@
     default: { note: "Every customer in the current list, with the usual columns.", st: () => (filter === "All" ? null : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "lbp", "lbs"] },
-    pdc: { note: "Customers with a PDC: current dues, total PDCs and the net amount remaining.", st: () => null, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
+    pdc: { note: "Customers with a PDC and a net amount of 1,000 or more: current dues, total PDCs and the net amount remaining.", st: () => null, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
   };
   function applyView(v) {
     const d = VIEWS[v], ck = d.cols(); pdcOnly = !!d.pdcOnly; viewSt = d.st();
@@ -618,9 +618,9 @@
     const statuses = viewSt || STATUSES;
     const keys = colBoxes().filter((b) => b.checked).map((b) => b.value), cols = COLS.filter((c) => keys.includes(c.k)).map((c) => (pdcOnly && PDC_LABELS[c.k] ? { ...c, label: PDC_LABELS[c.k] } : c));
     const keepFilter = filter; filter = "All";
-    const picked = visibleCustomers().filter((c) => (!viewSt || statuses.includes(c.status)) && (!pdcOnly || Number(c.total_pdc || 0) > 0));
+    const picked = visibleCustomers().filter((c) => (!viewSt || statuses.includes(c.status)) && (!pdcOnly || (Number(c.total_pdc || 0) > 0 && Number(c.total_due || 0) - Number(c.total_pdc || 0) >= 1000)));
     filter = keepFilter;
-    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a PDC" : "matching") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
+    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a PDC and a net amount of 1,000 or more" : "matching") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
     busy(btn, "Preparing…", async () => {
       msg.textContent = "";
       try {
