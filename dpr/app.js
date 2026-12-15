@@ -607,7 +607,7 @@
     default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
-    pdc: { note: "Customers with a PDC and a net amount of 1,000 or more, whatever their status: current dues, total PDCs and the net amount remaining.", st: () => STATUSES, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
+    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, grouped by agent: current dues, total PDCs and the net amount remaining.", st: () => STATUSES, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
   };
   function applyView(v) {
     const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
@@ -625,9 +625,9 @@
     if (!statuses.length) { msg.textContent = "Tick at least one status."; return; }
     const keys = colBoxes().filter((b) => b.checked).map((b) => b.value), cols = COLS.filter((c) => keys.includes(c.k)).map((c) => (pdcOnly && PDC_LABELS[c.k] ? { ...c, label: PDC_LABELS[c.k] } : c));
     const keepFilter = filter; filter = "All";
-    const picked = visibleCustomers().filter((c) => statuses.includes(c.status) && (!pdcOnly || (Number(c.total_pdc || 0) > 0 && Number(c.total_due || 0) - Number(c.total_pdc || 0) >= 1000)));
+    const picked = visibleCustomers().filter((c) => statuses.includes(c.status) && (!pdcOnly || Number(c.total_due || 0) - Number(c.total_pdc || 0) > 1000));
     filter = keepFilter;
-    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a PDC and a net amount of 1,000 or more" : "those statuses") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
+    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a net amount over 1,000" : "those statuses") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
     busy(btn, "Preparing…", async () => {
       msg.textContent = "";
       try {
@@ -638,6 +638,7 @@
         all.forEach((r) => { by[String(r.gl_code)] = r; });
         const items = picked.filter((c) => by[String(c.gl_code)]).map((c) => ({ c, r: by[String(c.gl_code)] }));
         const name = (x) => x.r.customer_name || x.c.customer_name || "";
+        if (pdcOnly) { const ag = (x) => (COLS[1].get(x.c, x.r) || "").replace(/^–$/, "~"); items.sort((a, b) => ag(a).localeCompare(ag(b), undefined, { sensitivity: "base" }) || name(a).localeCompare(name(b), undefined, { sensitivity: "base" })); }
         const so = $("sort"), q = $("search").value.trim(), ag = $("cust-agent"), allSt = statuses.length === STATUSES.length;
         const agTxt = ag.value ? ag.options[ag.selectedIndex].text : "";
         const totals = cols.map((col) => (col.num && !col.plain && col.k !== "credit" ? sum(items, (x) => col.get(x.c, x.r)) : null));
