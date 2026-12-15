@@ -453,6 +453,25 @@
       document.head.appendChild(s);
     });
   }
+
+  // Page size and font so no table cell wraps: shrink the font a little, then widen the page if it still doesn't fit.
+  function noWrapFit(head, body, foot, o) {
+    const m = new window.jspdf.jsPDF({ unit: "pt" }), n = head.length, bold = o.boldCols || [];
+    const need = (fs) => {
+      let w = 2 * o.margin + 2;
+      for (let c = 0; c < n; c++) {
+        let mx = 0;
+        const eat = (rows, b) => rows.forEach((r) => { const t = r[c]; if (t == null) return; m.setFont("helvetica", b || bold.includes(c) ? "bold" : "normal"); m.setFontSize(fs); mx = Math.max(mx, m.getTextWidth(String(typeof t === "object" ? t.content : t))); });
+        eat([head], true); eat(body, false); eat(foot, true);
+        w += mx + 2 * o.pad + 1;
+      }
+      return Math.ceil(w);
+    };
+    let fs = o.fs;
+    for (; fs >= o.minFs; fs -= 0.5) if (need(fs) <= o.baseW) return { fs, w: o.baseW };
+    return { fs: o.minFs, w: Math.max(o.baseW, need(o.minFs)) };
+  }
+
   async function ensurePdf() {
     if (!(window.jspdf && window.jspdf.jsPDF)) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
     if (typeof new window.jspdf.jsPDF().autoTable !== "function") await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
@@ -474,19 +493,21 @@
     busy($("pdc-export"), "Preparing…", async () => {
       try {
         await ensurePdf();
-        const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
         const ag = $("pdc-agent"), agentTxt = ag.options[ag.selectedIndex].text, showSent = pdcSentF === "all";
+        const head = ["Customer", "Cheque no.", "Cheque date", "Age", "Status"].concat(showSent ? ["Sent"] : [], ["Amount"]);
+        const body = rows.map((p) => [p.customer_name || "", p.cheque_no || p.v_number || "", fmtDate(p.cheque_date, true), String(p.age), pdcStatus(p)].concat(showSent ? [p.sent ? "Yes" : ""] : [], [money(p.amount)]));
+        const last = head.length - 1, cs = { 3: { halign: "right" } }; cs[last] = { halign: "right" };
+        const footRow = ["Total (" + rows.length + ")"].concat(new Array(last - 1).fill(""), [money(sum(rows))]);
+        const fit = noWrapFit(head, body, footRow, { fs: 9, minFs: 7.5, pad: 4, margin: 40, baseW: 595 });
+        const doc = new window.jspdf.jsPDF({ unit: "pt", format: [fit.w, 842] });
         doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...PDF_INK);
         doc.text("Cheques to send", 40, 46);
         doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...PDF_MUTED);
         doc.text("Date: " + fmtDate(data.today) + "     Agent: " + agentTxt, 40, 64);
         doc.text("Cheque date: " + (pdcWhen === "all" ? "Overdue, today and tomorrow" : pdcWhen) + "     Sent today: " +
           ({ all: "All", unsent: "Not sent yet", sent: "Sent" })[pdcSentF] + ($("pdc-q").value.trim() ? "     Search: " + $("pdc-q").value.trim() : ""), 40, 78);
-        const head = ["Customer", "Cheque no.", "Cheque date", "Age", "Status"].concat(showSent ? ["Sent"] : [], ["Amount"]);
-        const body = rows.map((p) => [p.customer_name || "", p.cheque_no || p.v_number || "", fmtDate(p.cheque_date, true), String(p.age), pdcStatus(p)].concat(showSent ? [p.sent ? "Yes" : ""] : [], [money(p.amount)]));
-        const last = head.length - 1, cs = { 3: { halign: "right" } }; cs[last] = { halign: "right" };
         doc.autoTable({ startY: 92, head: [head], body, foot: [["Total (" + rows.length + ")"].concat(new Array(last - 1).fill(""), [money(sum(rows))])], showFoot: "lastPage",
-          theme: "grid", margin: { left: 40, right: 40 }, styles: { fontSize: 9, cellPadding: 4, textColor: PDF_INK, lineColor: PDF_LINE }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: cs });
+          theme: "grid", margin: { left: 40, right: 40 }, styles: { fontSize: fit.fs, cellPadding: 4, textColor: PDF_INK, lineColor: PDF_LINE, overflow: "visible" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: cs });
         pageNumbers(doc);
         doc.save("pdc-" + data.today + (ag.value && ag.value !== NO_AGENT ? "-" + slugify(ag.value) : "") + ".pdf");
       } catch (e) { $("pdc-msg").textContent = "Couldn't create the PDF. Check your connection and try again."; }
@@ -656,18 +677,21 @@
         } else {
           await ensurePdf();
           const wide = cols.length > 3;
-          const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: wide ? "landscape" : "portrait" });
+          const lhead = ["Customer name"].concat(cols.map((c) => c.label)), lbody = items.map((x) => [name(x)].concat(cols.map((c) => fmtCol(c, c.get(x.c, x.r)))));
+          const lfoot = ["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : money(t))));
+          const lfit = noWrapFit(lhead, lbody, lfoot, { fs: cols.length > 8 ? 7.5 : 9.5, minFs: 6.5, pad: 5, margin: 40, baseW: wide ? 842 : 595, boldCols: cols.map((c, i) => (c.k === "status" ? i + 1 : -1)).filter((i) => i > 0) });
+          const doc = new window.jspdf.jsPDF({ unit: "pt", format: wide ? [lfit.w, 595] : [lfit.w, 842], orientation: wide ? "landscape" : "portrait" });
           const L = 40;
           doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...PDF_INK); doc.text("Customer list", L, 40);
           doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...PDF_MUTED);
           doc.text("Data of " + fmtDate(data.report_date) + (pdcOnly ? "" : "     Statuses: " + (allSt ? "All" : statuses.join(", "))) + (agTxt ? "     Agent: " + agTxt : "") + (q ? "     Search: " + q : "") + "     Sort: " + so.options[so.selectedIndex].text, L, 56);
           if (!pdcOnly) doc.text(STATUSES.filter((s) => statuses.includes(s)).map((s) => s + " " + items.filter((x) => x.c.status === s).length).join("   ·   "), L, 70);
           const sIdx = cols.findIndex((c) => c.k === "status") + 1, styles = {};
-          cols.forEach((c, i) => { if (c.num) styles[i + 1] = { halign: "right" }; else if (c.k === "agent") styles[i + 1] = { cellWidth: 80 }; else if (c.k === "status") styles[i + 1] = { cellWidth: 70, halign: "center", fontStyle: "bold" }; });
+          cols.forEach((c, i) => { if (c.num) styles[i + 1] = { halign: "right" }; else if (c.k === "status") styles[i + 1] = { halign: "center", fontStyle: "bold" }; });
           doc.autoTable({ startY: 82, head: [["Customer name"].concat(cols.map((c) => c.label))],
             body: items.map((x) => [name(x)].concat(cols.map((c) => fmtCol(c, c.get(x.c, x.r))))),
             foot: [["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : money(t))))], showFoot: "lastPage", theme: "grid", margin: { left: L, right: L, bottom: 34 },
-            styles: { fontSize: cols.length > 8 ? 7.5 : 9.5, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "linebreak" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: styles,
+            styles: { fontSize: lfit.fs, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "visible" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: styles,
             didParseCell: (h) => { if (sIdx && h.section === "body" && h.column.index === sIdx) { const c = PDF_ST[h.cell.raw]; if (c) { h.cell.styles.fillColor = c.fill; h.cell.styles.textColor = c.text; } } } });
           pageNumbers(doc);
           doc.save(stem + ".pdf");
