@@ -565,11 +565,8 @@
   });
 
   // Customer list (only for codes and people allowed to export).
-  function pickBoxes() { return [...$("list-export-st").querySelectorAll('input[type="checkbox"]')]; }
-  $("list-export-st").insertAdjacentHTML("beforeend", STATUSES.map((s) =>
-    '<label style="--s:' + SCOLOR[s] + '"><input type="checkbox" value="' + s + '" checked><i></i>' + s + "</label>").join(""));
-  $("list-export-all").addEventListener("click", () => pickBoxes().forEach((b) => (b.checked = true)));
-  $("list-export-none").addEventListener("click", () => pickBoxes().forEach((b) => (b.checked = false)));
+  // No status filter in the panel: saved views may still limit the customers (viewSt), manual changes clear it.
+  let viewSt = null;
   $("list-export-open").addEventListener("click", () => {
     applyView("default");
     $("list-export-msg").textContent = "";
@@ -580,7 +577,6 @@
   const COLS = [
     { k: "gl", label: "GL code", on: false, get: (c) => String(c.gl_code) },
     { k: "agent", label: "Agent name", on: true, get: (c, r) => (r && r.agent_name) || c.agent_name || "–" },
-    { k: "status", label: "Status", on: true, get: (c) => c.status || "" },
     { k: "due", on: true, label: "Total dues", num: true, get: (c) => Number(c.total_due || 0) },
     { k: "pdc", on: true, label: "Total PDC", num: true, get: (c) => Number(c.total_pdc || 0) },
     { k: "netamt", on: true, label: "Net amount (dues − PDC)", num: true, get: (c) => Number(c.total_due || 0) - Number(c.total_pdc || 0) },
@@ -596,21 +592,20 @@
   ];
   $("list-export-cols").insertAdjacentHTML("beforeend", COLS.map((c) => '<label><input type="checkbox" value="' + c.k + '"' + (c.on ? " checked" : "") + ">" + c.label + "</label>").join(""));
   const colBoxes = () => [...$("list-export-cols").querySelectorAll('input[type="checkbox"]')];
-  $("panel").addEventListener("click", (e) => { if (e.target.closest("#list-export-all, #list-export-none, #cols-all, #cols-none, #cols-reset")) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; pdcOnly = false; } });
-  $("panel").addEventListener("change", (e) => { if (e.target.matches('#list-export-st input, #list-export-cols input')) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; pdcOnly = false; } });
+  $("panel").addEventListener("click", (e) => { if (e.target.closest("#cols-all, #cols-none, #cols-reset")) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; pdcOnly = false; viewSt = null; } });
+  $("panel").addEventListener("change", (e) => { if (e.target.matches('#list-export-cols input')) { $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); $("export-view-note").textContent = ""; pdcOnly = false; viewSt = null; } });
   $("cols-all").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = true)));
   $("cols-none").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = false)));
   $("cols-reset").addEventListener("click", () => colBoxes().forEach((b) => (b.checked = COLS.find((c) => c.k === b.value).on)));
-  // Saved views: a view sets the statuses and the columns together.
+  // Saved views: a view sets the columns (and, for Control, which customers).
   let pdcOnly = false; const PDC_LABELS = { due: "Total current dues", pdc: "Total PDCs", netamt: "Net amount remaining" }; const VIEWS = {
-    default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
-    control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
-    control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
-    pdc: { note: "Customers with a PDC: current dues, total PDCs and the net amount remaining.", st: () => STATUSES, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
+    default: { note: "Every customer in the current list, with the usual columns.", st: () => (filter === "All" ? null : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
+    control: { note: "Black, Gray and Blue customers with their agent.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent"] },
+    control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "lbp", "lbs"] },
+    pdc: { note: "Customers with a PDC: current dues, total PDCs and the net amount remaining.", st: () => null, cols: () => ["agent", "due", "pdc", "netamt"], pdcOnly: true },
   };
   function applyView(v) {
-    const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
-    pickBoxes().forEach((b) => (b.checked = st.includes(b.value)));
+    const d = VIEWS[v], ck = d.cols(); pdcOnly = !!d.pdcOnly; viewSt = d.st();
     colBoxes().forEach((b) => (b.checked = ck.includes(b.value)));
     $("export-view-note").textContent = d.note;
     $("export-view").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
@@ -620,13 +615,12 @@
 
   async function exportList(kind) {
     const btn = kind === "xlsx" ? $("list-export-xlsx") : $("list-export"), msg = $("list-export-msg");
-    const statuses = pickBoxes().filter((b) => b.checked).map((b) => b.value);
-    if (!statuses.length) { msg.textContent = "Tick at least one status."; return; }
+    const statuses = viewSt || STATUSES;
     const keys = colBoxes().filter((b) => b.checked).map((b) => b.value), cols = COLS.filter((c) => keys.includes(c.k)).map((c) => (pdcOnly && PDC_LABELS[c.k] ? { ...c, label: PDC_LABELS[c.k] } : c));
     const keepFilter = filter; filter = "All";
-    const picked = visibleCustomers().filter((c) => statuses.includes(c.status) && (!pdcOnly || Number(c.total_pdc || 0) > 0));
+    const picked = visibleCustomers().filter((c) => (!viewSt || statuses.includes(c.status)) && (!pdcOnly || Number(c.total_pdc || 0) > 0));
     filter = keepFilter;
-    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a PDC" : "those statuses") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
+    if (!picked.length) { msg.textContent = "No customers have " + (pdcOnly ? "a PDC" : "matching") + ($("search").value.trim() || $("cust-agent").value ? " with this search or agent." : "."); return; }
     busy(btn, "Preparing…", async () => {
       msg.textContent = "";
       try {
@@ -658,15 +652,13 @@
           const L = 40;
           doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...PDF_INK); doc.text("Customer list", L, 40);
           doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...PDF_MUTED);
-          doc.text("Data of " + fmtDate(data.report_date) + "     Statuses: " + (allSt ? "All" : statuses.join(", ")) + (agTxt ? "     Agent: " + agTxt : "") + (q ? "     Search: " + q : "") + "     Sort: " + so.options[so.selectedIndex].text, L, 56);
-          doc.text(STATUSES.filter((s) => statuses.includes(s)).map((s) => s + " " + items.filter((x) => x.c.status === s).length).join("   ·   "), L, 70);
-          const sIdx = cols.findIndex((c) => c.k === "status") + 1, styles = {};
-          cols.forEach((c, i) => { if (c.num) styles[i + 1] = { halign: "right" }; else if (c.k === "agent") styles[i + 1] = { cellWidth: 80 }; else if (c.k === "status") styles[i + 1] = { cellWidth: 70, halign: "center", fontStyle: "bold" }; });
+          doc.text("Data of " + fmtDate(data.report_date) + (agTxt ? "     Agent: " + agTxt : "") + (q ? "     Search: " + q : "") + "     Sort: " + so.options[so.selectedIndex].text, L, 56);
+          const styles = {};
+          cols.forEach((c, i) => { if (c.num) styles[i + 1] = { halign: "right" }; else if (c.k === "agent") styles[i + 1] = { cellWidth: 80 }; });
           doc.autoTable({ startY: 82, head: [["Customer name"].concat(cols.map((c) => c.label))],
             body: items.map((x) => [name(x)].concat(cols.map((c) => fmtCol(c, c.get(x.c, x.r))))),
             foot: [["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : money(t))))], showFoot: "lastPage", theme: "grid", margin: { left: L, right: L, bottom: 34 },
-            styles: { fontSize: cols.length > 8 ? 7.5 : 9.5, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "linebreak" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: styles,
-            didParseCell: (h) => { if (sIdx && h.section === "body" && h.column.index === sIdx) { const c = PDF_ST[h.cell.raw]; if (c) { h.cell.styles.fillColor = c.fill; h.cell.styles.textColor = c.text; } } } });
+            styles: { fontSize: cols.length > 8 ? 7.5 : 9.5, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "linebreak" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: styles, });
           pageNumbers(doc);
           doc.save(stem + ".pdf");
         }
