@@ -629,7 +629,7 @@
     default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
-    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, grouped by agent: status colour, current dues, total PDCs, the net amount remaining, the oldest bill (LBP) days and the PDC aging (days of the oldest PDC).", st: () => STATUSES, cols: () => ["agent", "status", "due", "pdc", "netamt", "lbp", "pdcage"], pdcOnly: true },
+    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, grouped by agent: status colour, the net amount remaining, the oldest bill (LBP) days and the PDC aging (days of the oldest PDC).", st: () => STATUSES, cols: () => ["agent", "status", "netamt", "lbp", "pdcage"], pdcOnly: true },
   };
   function applyView(v) {
     const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
