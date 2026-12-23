@@ -629,7 +629,7 @@
     default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
-    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, grouped by agent: status colour, the net amount remaining and the oldest bill (LBP) days.", st: () => STATUSES, cols: () => ["agent", "status", "netamt", "lbp"], pdcOnly: true },
+    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, with each agent as a heading: status colour, the net amount remaining and the oldest bill (LBP) days.", st: () => STATUSES, cols: () => ["status", "netamt", "lbp"], pdcOnly: true },
   };
   function applyView(v) {
     const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
@@ -661,6 +661,7 @@
         const items = picked.filter((c) => by[String(c.gl_code)]).map((c) => ({ c, r: by[String(c.gl_code)] }));
         const name = (x) => x.r.customer_name || x.c.customer_name || "";
         if (pdcOnly) { const ag = (x) => (COLS[1].get(x.c, x.r) || "").replace(/^–$/, "~"); items.sort((a, b) => ag(a).localeCompare(ag(b), undefined, { sensitivity: "base" }) || name(a).localeCompare(name(b), undefined, { sensitivity: "base" })); }
+        const grpOf = (x) => { const a = COLS[1].get(x.c, x.r); return a === "–" ? "No agent" : a; };
         const so = $("sort"), q = $("search").value.trim(), ag = $("cust-agent"), allSt = statuses.length === STATUSES.length;
         const agTxt = ag.value ? ag.options[ag.selectedIndex].text : "";
         const totals = cols.map((col) => (col.num && !col.plain && col.k !== "credit" ? sum(items, (x) => col.get(x.c, x.r)) : null));
@@ -668,7 +669,11 @@
         if (kind === "xlsx") {
           if (!window.XLSX) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
           const aoa = [["Customer name"].concat(cols.map((c) => c.label))];
-          items.forEach((x) => aoa.push([name(x)].concat(cols.map((c) => { const v = c.get(x.c, x.r); return v == null ? "" : v; }))));
+          let lastG = null;
+          items.forEach((x) => {
+            if (pdcOnly && grpOf(x) !== lastG) { lastG = grpOf(x); aoa.push([lastG]); }
+            aoa.push([name(x)].concat(cols.map((c) => { const v = c.get(x.c, x.r); return v == null ? "" : v; })));
+          });
           aoa.push(["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : t))));
           const ws = XLSX.utils.aoa_to_sheet(aoa);
           ws["!cols"] = [{ wch: 38 }].concat(cols.map((c) => ({ wch: c.num ? 18 : c.k === "agent" ? 22 : 12 })));
@@ -690,7 +695,7 @@
           const sIdx = cols.findIndex((c) => c.k === "status") + 1, styles = {};
           cols.forEach((c, i) => { if (c.num) styles[i + 1] = { halign: "right" }; else if (c.k === "status") styles[i + 1] = { halign: "center", fontStyle: "bold" }; });
           doc.autoTable({ startY: 82, head: [["Customer name"].concat(cols.map((c) => c.label))],
-            body: items.map((x) => [name(x)].concat(cols.map((c) => fmtCol(c, c.get(x.c, x.r))))),
+            body: (() => { const out = []; let lastG = null; items.forEach((x, i) => { if (pdcOnly && grpOf(x) !== lastG) { lastG = grpOf(x); out.push([{ content: lastG, colSpan: cols.length + 1, styles: { fillColor: [236, 238, 233], fontStyle: "bold", halign: "left" } }]); } out.push(lbody[i]); }); return out; })(),
             foot: [["Total customers: " + items.length].concat(totals.map((t) => (t == null ? "" : money(t))))], showFoot: "lastPage", theme: "grid", margin: { left: L, right: L, bottom: 34 },
             styles: { fontSize: lfit.fs, cellPadding: 5, textColor: PDF_INK, lineColor: PDF_LINE, lineWidth: 0.5, overflow: "visible" }, headStyles: PDF_HEAD, footStyles: PDF_FOOT, columnStyles: styles,
             didParseCell: (h) => { if (sIdx && h.section === "body" && h.column.index === sIdx) { const c = PDF_ST[h.cell.raw]; if (c) { h.cell.styles.fillColor = c.fill; h.cell.styles.textColor = c.text; } } } });
