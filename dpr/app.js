@@ -176,7 +176,7 @@
     $("clist").innerHTML = shown.length
       ? shown.map((c) => '<li><button type="button" class="citem" role="option" data-gl="' + esc(c.gl_code) + '" aria-selected="' + (String(c.gl_code) === String(selected)) +
           '" style="--s:' + (SCOLOR[c.status] || "var(--ink-3)") + '"><i></i><span class="nm">' + esc(c.customer_name) + '</span><span class="amt' + (Number(c.total_due) < 0 ? " neg" : "") + '">' +
-          money(c.total_due) + '</span><span class="sub">' + esc(c.status) + " · GL " + esc(c.gl_code) + (c.lbp != null ? " · oldest bill " + c.lbp + "d" : "") + "</span></button></li>").join("")
+          money(c.total_due) + '</span><span class="sub">' + esc(c.status) + " · GL " + esc(c.gl_code) + (c.payment_term ? " · " + esc(c.payment_term) : "") + (c.lbp != null ? " · oldest bill " + c.lbp + "d" : "") + "</span></button></li>").join("")
       : '<li class="cempty">No customers match. Clear the search or pick another status.</li>';
     if ($("search").value.trim() && shown.length === 1 && String(shown[0].gl_code) !== String(selected)) select(shown[0].gl_code, false);
   }
@@ -242,7 +242,7 @@
     const netOf = (x) => Number(x.total_due || 0) - Number(x.total_pdc || 0);
     const fact = (k, v, bad) => "<div><dt>" + k + "</dt><dd" + (bad ? ' class="bad"' : "") + ">" + v + "</dd></div>";
     $("facts").innerHTML =
-      fact("Total dues", money(c.total_due), Number(c.total_due) < 0) + fact("Total PDC", money(c.total_pdc)) + fact("Net amount (dues − PDC)", money(netOf(c)), netOf(c) < 0) + fact("Credit", c.credit_days != null ? plural(c.credit_days, "day", "days") : "–") +
+      fact("Payment type", c.payment_term ? esc(c.payment_term) : "–") + fact("Total dues", money(c.total_due), Number(c.total_due) < 0) + fact("Total PDC", money(c.total_pdc)) + fact("Net amount (dues − PDC)", money(netOf(c)), netOf(c) < 0) + fact("Credit", c.credit_days != null ? plural(c.credit_days, "day", "days") : "–") +
       fact("Bills past credit", money(c.over_credit), Number(c.over_credit) > 0) + fact("Past credit + 30", money(c.over_credit_30), Number(c.over_credit_30) > 0) +
       fact("Oldest bill (LBP)", c.lbp != null ? plural(c.lbp, "day", "days") : "–") +
       fact("Last bill (LBS)", c.lbs != null ? plural(c.lbs, "day", "days") + " ago" : "–") +
@@ -556,7 +556,7 @@
         const pdcs = pdcsBy[c.gl_code] || [];
         const pairs = [["Total dues", money(c.total_due)], ["Total PDC", money(c.total_pdc)], ["LBS (days since last bill)", dash(c.lbs)], ["LBP (days since oldest bill)", dash(c.lbp)],
           ["Credit days", dash(c.credit_days)], ["Bills past credit days", money(c.over_credit)], ["Bills past credit + 30 days", money(c.over_credit_30)],
-          ["Cheques past due date", String(c.overdue_pdc_count || 0)], ["Overdue cheques total", money(sum(pdcs.filter((p) => p.age != null && p.age > 0)))], ["", ""]];
+          ["Cheques past due date", String(c.overdue_pdc_count || 0)], ["Overdue cheques total", money(sum(pdcs.filter((p) => p.age != null && p.age > 0)))], ["Payment type", dash(c.payment_term)]];
         const srows = [];
         for (let i = 0; i < pairs.length; i += 2) srows.push(pairs[i].concat(pairs[i + 1]));
         const lab = { fontStyle: "bold", fillColor: [245, 246, 243], cellWidth: 150 };
@@ -603,6 +603,7 @@
     { k: "gl", label: "GL code", on: false, get: (c) => String(c.gl_code) },
     { k: "agent", label: "Agent name", on: true, get: (c, r) => (r && r.agent_name) || c.agent_name || "–" },
     { k: "status", label: "Status", on: true, get: (c) => c.status || "" },
+    { k: "term", label: "Payment type", on: true, get: (c, r) => (r && r.payment_term) || c.payment_term || "–" },
     { k: "due", on: true, label: "Total dues", num: true, get: (c) => Number(c.total_due || 0) },
     { k: "pdc", on: true, label: "Total PDC", num: true, get: (c) => Number(c.total_pdc || 0) },
     { k: "netamt", on: true, label: "Net amount (dues − PDC)", num: true, get: (c) => Number(c.total_due || 0) - Number(c.total_pdc || 0) },
