@@ -1,5 +1,11 @@
-import { PendingApp } from "@/components/pending-app";
+import type { Metadata } from "next";
+import { DprApp } from "@/components/dpr/app";
+import { requireApp } from "@/lib/session";
+import "./dpr.css";
 
-export default function Page() {
-  return <PendingApp app="dpr" />;
+export const metadata: Metadata = { title: "DPR · Customer dues" };
+
+export default async function Page() {
+  await requireApp("dpr");
+  return <DprApp />;
 }
