@@ -96,7 +96,7 @@ export function Customers({ data, onToast }: { data: Report; onToast: (t: Toast)
                   onClick={() => setSelected(String(c.gl_code))}>
                   <i /><span className="nm">{c.customer_name}</span>
                   <span className={`amt${Number(c.total_due) < 0 ? " neg" : ""}`}>{money(c.total_due)}</span>
-                  <span className="sub">{c.status} · GL {c.gl_code}{c.lbp != null ? ` · oldest bill ${c.lbp}d` : ""}</span>
+                  <span className="sub">{c.status} · GL {c.gl_code}{c.payment_term ? ` · ${c.payment_term}` : ""}{c.lbp != null ? ` · oldest bill ${c.lbp}d` : ""}</span>
                 </button>
               </li>
             ))}
@@ -136,7 +136,7 @@ function Detail({ c, bills, pdcs, today, onBack, onToast }: {
   const net = Number(c.total_due || 0) - Number(c.total_pdc || 0);
   const days = (n: number | null) => (n != null ? plural(n, "day") : "–");
   const facts: [string, string, boolean?][] = [
-    ["Total dues", money(c.total_due), Number(c.total_due) < 0], ["Total PDC", money(c.total_pdc)], ["Net amount (dues − PDC)", money(net), net < 0], ["Credit", days(c.credit_days)],
+    ["Payment type", c.payment_term || "–"], ["Total dues", money(c.total_due), Number(c.total_due) < 0], ["Total PDC", money(c.total_pdc)], ["Net amount (dues − PDC)", money(net), net < 0], ["Credit", days(c.credit_days)],
     ["Bills past credit", money(c.over_credit), Number(c.over_credit) > 0], ["Past credit + 30", money(c.over_credit_30), Number(c.over_credit_30) > 0],
     ["Oldest bill (LBP)", days(c.lbp)], ["Last bill (LBS)", c.lbs != null ? `${days(c.lbs)} ago` : "–"],
     ["Cheques past date", String(c.overdue_pdc_count || 0), c.overdue_pdc_count > 0], ["Overdue cheques total", money(sum(passed)), sum(passed) > 0],

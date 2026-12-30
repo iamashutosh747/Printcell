@@ -110,7 +110,7 @@ export async function customerPdf(c: Customer, bills: Bill[], pdcs: Cheque[], to
   const styles: Partial<Styles> = { fontSize: 9.5, cellPadding: 5, textColor: INK, lineColor: LINE, lineWidth: 0.5 };
   const pairs = [["Total dues", money(c.total_due)], ["Total PDC", money(c.total_pdc)], ["LBS (days since last bill)", dash(c.lbs)], ["LBP (days since oldest bill)", dash(c.lbp)],
     ["Credit days", dash(c.credit_days)], ["Bills past credit days", money(c.over_credit)], ["Bills past credit + 30 days", money(c.over_credit_30)],
-    ["Cheques past due date", String(c.overdue_pdc_count || 0)], ["Overdue cheques total", money(sum(pdcs.filter((p) => p.age != null && p.age > 0)))], ["", ""]];
+    ["Cheques past due date", String(c.overdue_pdc_count || 0)], ["Overdue cheques total", money(sum(pdcs.filter((p) => p.age != null && p.age > 0)))], ["Payment type", dash(c.payment_term)]];
   const grid: string[][] = [];
   for (let i = 0; i < pairs.length; i += 2) grid.push([...pairs[i], ...pairs[i + 1]]);
   const label: Partial<Styles> = { fontStyle: "bold", fillColor: [245, 246, 243], cellWidth: 150 };
@@ -150,6 +150,7 @@ export const COLS: Col[] = [
   { k: "gl", label: "GL code", get: ({ c }) => String(c.gl_code) },
   { k: "agent", label: "Agent name", on: true, get: ({ c, r }) => r.agent_name || c.agent_name || "–" },
   { k: "status", label: "Status", on: true, get: ({ c }) => c.status || "" },
+  { k: "term", label: "Payment type", on: true, get: ({ c, r }) => r.payment_term || c.payment_term || "–" },
   { k: "due", on: true, label: "Total dues", num: true, get: ({ c }) => Number(c.total_due || 0) },
   { k: "pdc", on: true, label: "Total PDC", num: true, get: ({ c }) => Number(c.total_pdc || 0) },
   { k: "netamt", on: true, label: "Net amount (dues − PDC)", num: true, get: ({ c }) => Number(c.total_due || 0) - Number(c.total_pdc || 0) },
