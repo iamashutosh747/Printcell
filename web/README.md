@@ -21,6 +21,16 @@ It uses the live Supabase project, so signing in here reads live data and is log
 
 The page check only hides pages. Data stays protected by row-level security and database functions.
 
+## Portal pages
+
+Today (`/`), Settings, People and Activity (`components/portal`, `lib/portal`). Today reads `portal_home()` and
+`/stock/api/home`; the side panels and search use `portal_dpr_customers()` and `portal_dpr_cheques()`, and ticking a
+task uses `portal_task_submit()`. People saves through the `portal-admin` function. People and Activity are for
+portal admins only.
+
+Activity records sign-ins, and an app being opened only when it fetches a session of its own (CSRC and Tasks, the
+first time), so it lists fewer openings than the old portal did.
+
 ## CSRC
 
 Moved to `/csrc` (`components/csrc`, `lib/csrc`). Its database rules know people by their CSRC account,
@@ -50,7 +60,7 @@ level from `portal_me()` replace the old `/sso` cookie. It reads the `stock_` ta
 `DATABASE_URL` (Supabase transaction pooler) to `web/.env.local` and the Vercel project, and `GEMINI_API_KEY`
 if PDF invoices should be read with Gemini. Both stay on the server.
 
-Not carried over: the `SYNC_TOKEN` import push (no job uses it yet) and `/api/portal-home`. The table definitions
+Not carried over: the `SYNC_TOKEN` import push (no job uses it yet). The table definitions
 and the command-line CSV import stay in the `stock-reorder` repository.
 
 ## Digital TBO
