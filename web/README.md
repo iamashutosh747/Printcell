@@ -25,7 +25,7 @@ The page check only hides pages. Data stays protected by row-level security and 
 
 Moved to `/csrc` (`components/csrc`, `lib/csrc`). Its database rules know people by their CSRC account,
 not the portal login, so the page holds a second session for that account, obtained through `portal-launch`
-(see `lib/csrc/session.ts`). Tasks can move the same way. Offline: `public/csrc-sw.js` and an IndexedDB outbox.
+(see `lib/csrc/session.ts`). Offline: `public/csrc-sw.js` and an IndexedDB outbox.
 
 Before switching people over: everyone sends any offline reports from the old CSRC site first. Reports
 waiting on a phone belong to the old address and do not carry over.
@@ -60,6 +60,15 @@ as the signed-in person, so row level security applies and no extra settings are
 `digital-tbo-chat` Supabase function. The overview is at `/tbo`. Light theme only.
 
 The office server sync, the Supabase functions and the migrations stay in the `digital-tbo` repository.
+
+## Tasks
+
+Moved to `/tasks` (`components/tasks`, `lib/tasks`). Like CSRC it holds a second session, for the person's
+Tasks account, obtained through `portal-launch` (`lib/tasks/session.ts`). The BS calendar and schedule rules
+are in `lib/tasks/rules.ts`; `portal/schedule.js` has the same rules, so change them together.
+
+The old sign-in page is gone: everyone comes in through the portal. A Tasks account that is not linked to a
+portal login cannot be used here, and a new person added under People needs a portal login linked to it.
 
 ## Deploying a preview
 

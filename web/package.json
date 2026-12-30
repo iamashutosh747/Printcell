@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/access.test.ts lib/csrc/rules.test.ts lib/dpr/rules.test.ts lib/coverage/rules.test.ts && vitest run lib/stock"
+    "test": "node --test lib/access.test.ts lib/csrc/rules.test.ts lib/dpr/rules.test.ts lib/coverage/rules.test.ts lib/tasks/rules.test.ts && vitest run lib/stock"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
