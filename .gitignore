@@ -2,3 +2,5 @@
 next-env.d.ts
 *.tsbuildinfo
 .claude/
+.env*
+.next*/

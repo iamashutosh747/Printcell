@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  // A second build folder lets a test copy run without disturbing the one in use.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // The same headers the current portal sends. "strict-origin" matters: the Coverage, Stock and
   // Digital TBO /sso routes only accept a form post that names the portal as its origin.
   async headers() {

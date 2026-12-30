@@ -36,6 +36,13 @@ Moved to `/dpr` (`components/dpr`, `lib/dpr`). Portal logins only: its database 
 from the person's portal account. Access codes still work on the old DPR site and nowhere here, so give code
 users a portal login with a DPR role before retiring it. The new screen is light only.
 
+## Coverage
+
+Moved to `/coverage` (`components/coverage`, `lib/coverage`). Portal logins only. The database functions still
+take the dashboard's shared token, so add `DASH_TOKEN` to `web/.env.local` (and to the Vercel project when
+deploying), with the same value the old site uses. The token stays on the server. The Python importer stays in
+the `toner-pilferage` repository.
+
 ## Deploying a preview
 
 Add a new Vercel project with Root Directory `web`. Leave the existing three projects as they are.
