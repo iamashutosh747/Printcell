@@ -7,7 +7,7 @@ export const NO_AGENT = "__none";
 
 export type Customer = {
   gl_code: string; customer_name: string; total_due: number; total_pdc: number; lbs: number | null; lbp: number | null;
-  credit_days: number | null; over_credit: number; over_credit_30: number; net_over_credit: number; net_over_credit_30: number;
+  credit_days: number | null; payment_term: string | null; over_credit: number; over_credit_30: number; net_over_credit: number; net_over_credit_30: number;
   overdue_pdc_count: number; status: Status; agent_name: string | null;
 };
 export type Bill = { gl_code: string; v_no: string | null; v_date: string; age: number | null; amount: number };
