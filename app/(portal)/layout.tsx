@@ -15,7 +15,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <span>{me.is_admin ? "Portal admin" : keys.length === 1 ? "1 app" : `${keys.length} apps`}</span>
         </div>
         <Nav keys={keys} />
-        <SignOut />
+        <SignOut admin={me.is_admin} />
       </aside>
       <div className="main">{children}</div>
     </div>
