@@ -14,7 +14,7 @@ export function Nav({ keys }: { keys: AppKey[] }) {
   return (
     <nav className="chips" aria-label="Apps">
       {items.map((item) => (
-        <Link key={item.href} href={item.href} className="chip" aria-current={path === item.href ? "page" : undefined}
+        <Link key={item.href} href={item.href} className="chip" aria-current={(item.href === "/" ? path === "/" : path === item.href || path.startsWith(item.href + "/")) ? "page" : undefined}
           style={{ "--i": item.ink } as React.CSSProperties}>
           <i />
           <span><b>{item.name}</b></span>
