@@ -172,7 +172,5 @@ kbd { font: 600 12px/1 var(--font-hanken), sans-serif; color: var(--ink-3); bord
 }
 
 /* ---------- unified app ---------- */
-.pending { padding: 4px 22px 22px; display: grid; gap: 14px; justify-items: start; }
-.pending p { color: var(--ink-2); max-width: 60ch; }
 .narrow { max-width: 620px; }
 a.back-link { margin-bottom: 8px; }
