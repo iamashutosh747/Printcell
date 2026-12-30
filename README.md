@@ -43,6 +43,16 @@ take the dashboard's shared token, so add `DASH_TOKEN` to `web/.env.local` (and 
 deploying), with the same value the old site uses. The token stays on the server. The Python importer stays in
 the `toner-pilferage` repository.
 
+## Stock
+
+Moved to `/stock` (`app/(portal)/stock`, `components/stock`, `lib/stock`). Portal sign-in and the person's Stock
+level from `portal_me()` replace the old `/sso` cookie. It reads the `stock_` tables directly, so add
+`DATABASE_URL` (Supabase transaction pooler) to `web/.env.local` and the Vercel project, and `GEMINI_API_KEY`
+if PDF invoices should be read with Gemini. Both stay on the server.
+
+Not carried over: the `SYNC_TOKEN` import push (no job uses it yet) and `/api/portal-home`. The table definitions
+and the command-line CSV import stay in the `stock-reorder` repository.
+
 ## Deploying a preview
 
 Add a new Vercel project with Root Directory `web`. Leave the existing three projects as they are.
