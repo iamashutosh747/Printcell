@@ -53,6 +53,14 @@ if PDF invoices should be read with Gemini. Both stay on the server.
 Not carried over: the `SYNC_TOKEN` import push (no job uses it yet) and `/api/portal-home`. The table definitions
 and the command-line CSV import stay in the `stock-reorder` repository.
 
+## Digital TBO
+
+Moved to `/tbo` (`app/(portal)/tbo`, `components/tbo`, `lib/tbo`). It reads and writes the `digital_tbo_` tables
+as the signed-in person, so row level security applies and no extra settings are needed. "Ask" still calls the
+`digital-tbo-chat` Supabase function. The overview is at `/tbo`. Light theme only.
+
+The office server sync, the Supabase functions and the migrations stay in the `digital-tbo` repository.
+
 ## Deploying a preview
 
 Add a new Vercel project with Root Directory `web`. Leave the existing three projects as they are.
