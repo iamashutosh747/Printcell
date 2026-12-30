@@ -30,6 +30,12 @@ not the portal login, so the page holds a second session for that account, obtai
 Before switching people over: everyone sends any offline reports from the old CSRC site first. Reports
 waiting on a phone belong to the old address and do not carry over.
 
+## DPR
+
+Moved to `/dpr` (`components/dpr`, `lib/dpr`). Portal logins only: its database functions read the DPR role
+from the person's portal account. Access codes still work on the old DPR site and nowhere here, so give code
+users a portal login with a DPR role before retiring it. The new screen is light only.
+
 ## Deploying a preview
 
 Add a new Vercel project with Root Directory `web`. Leave the existing three projects as they are.
