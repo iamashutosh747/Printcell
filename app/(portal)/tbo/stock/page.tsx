@@ -1,0 +1,22 @@
+'use client'
+import { useMemo, useState } from 'react'
+import { Col, Colour, Seg, Table, useApp, num } from '@/components/tbo/ui'
+export default function Stock() {
+  const { ds } = useApp(); const [by, setBy] = useState<'product' | 'family'>('product')
+  const rows = useMemo(() => {
+    if (!ds) return []; const sup = new Map(ds.products.map((p: any) => [p.product_code, p.superseded_note]))
+    if (by === 'product') return ds.stock.map((r: any) => ({ ...r, note: sup.get(r.product_code) || '', flag: r.is_negative ? 'Negative' : r.no_movement ? (Number(r.opening) ? 'No movement since opening' : 'No movement') : '' }))
+      .sort((a: any, b: any) => a.family.localeCompare(b.family) || a.product_code - b.product_code)
+    const m = new Map<string, any>(); for (const r of ds.stock) { const k = r.family + '|' + r.colour; const a = m.get(k) || { family: r.family, colour: r.colour, opening: 0, total_inward: 0, total_outward: 0, current_stock: 0 }; for (const f of ['opening', 'total_inward', 'total_outward', 'current_stock']) a[f] += Number(r[f]); m.set(k, a) }
+    return [...m.values()].sort((a, b) => a.family.localeCompare(b.family) || 'KCMY'.indexOf(a.colour) - 'KCMY'.indexOf(b.colour))
+  }, [ds, by])
+  const neg = rows.filter((r: any) => r.current_stock < 0).length, tot = rows.reduce((s: number, r: any) => s + Number(r.current_stock), 0)
+  const cols: Col[] = [...(by === 'product' ? [{ key: 'product_name', label: 'Product', w: true }] : []), { key: 'family', label: 'Family' }, { key: 'colour', label: 'Colour', fmt: (v: string) => <Colour c={v} />, csv: (v: string) => v },
+    { key: 'opening', label: 'Opening', n: true, fmt: (v: any) => num(v) }, { key: 'total_inward', label: 'Inward', n: true, fmt: (v: any) => num(v) }, { key: 'total_outward', label: 'Outward', n: true, fmt: (v: any) => num(v) },
+    { key: 'current_stock', label: 'Current stock', n: true, fmt: (v: any) => <b className={v < 0 ? 'num-bad' : ''}>{num(v)}</b>, csv: (v: any) => v },
+    ...(by === 'product' ? [{ key: 'flag', label: 'Flag', fmt: (v: string) => (v === 'Negative' ? <span className="late-mark">Negative</span> : v ? <span className="note-mark">{v}</span> : ''), csv: (v: string) => v }, { key: 'note', label: 'Superseded' }] : [])]
+  return (<><div className="bar"><h1>Stock</h1><Seg label="Group stock" value={by} onChange={setBy} opts={[['product', 'By product'], ['family', 'By family and colour']]} /></div>
+    <p className="sum-line"><b>{num(tot)} pieces</b> in {rows.length} {by === 'product' ? 'products' : 'items'}, {neg ? <b className="num-bad">{neg} negative</b> : 'none negative'}. Financial year 2083-84: opening balance plus movements.</p>
+    <p className="notice">Mangsir issues are not entered yet, so stock may be a little high.</p>
+    {!ds ? <p className="boot">Loading…</p> : <Table cols={cols} rows={rows} name={`stock_${by}`} about={['Stock held today: opening balance of the financial year plus all movements, from the accounting system. Mangsir issues are not entered yet, so stock may be slightly high.', 'Only products marked In report are included; superseded products roll into their family and colour.']} title={by === 'product' ? 'Current stock by product' : 'Current stock by family and colour'} />}</>)
+}
