@@ -1,5 +1,5 @@
-import { signOut } from "@/app/login/actions";
 import { Nav } from "@/components/nav";
+import { SignOut } from "@/components/sign-out";
 import { canOpen } from "@/lib/access";
 import { APPS } from "@/lib/apps";
 import { requireMe } from "@/lib/session";
@@ -15,9 +15,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <span>{me.is_admin ? "Portal admin" : keys.length === 1 ? "1 app" : `${keys.length} apps`}</span>
         </div>
         <Nav keys={keys} />
-        <form action={signOut} className="rail-foot">
-          <button>Sign out</button>
-        </form>
+        <SignOut />
       </aside>
       <div className="main">{children}</div>
     </div>

@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/access.test.ts"
+    "test": "node --test lib/access.test.ts lib/csrc/rules.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

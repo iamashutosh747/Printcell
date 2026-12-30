@@ -1,5 +1,11 @@
-import { PendingApp } from "@/components/pending-app";
+import type { Metadata } from "next";
+import { CsrcApp } from "@/components/csrc/app";
+import { requireApp } from "@/lib/session";
+import "./csrc.css";
 
-export default function Page() {
-  return <PendingApp app="csrc" />;
+export const metadata: Metadata = { title: "CSRC · Customer service", manifest: "/csrc.webmanifest" };
+
+export default async function Page() {
+  const me = await requireApp("csrc");
+  return <CsrcApp portalUserId={me.id} />;
 }
