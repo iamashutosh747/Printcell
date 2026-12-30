@@ -21,10 +21,14 @@ It uses the live Supabase project, so signing in here reads live data and is log
 
 The page check only hides pages. Data stays protected by row-level security and database functions.
 
-## Before moving CSRC and Tasks
+## CSRC
 
-Their database rules expect each person's separate CSRC and Tasks account, not the portal login.
-This app signs in as the portal login, so those rules need to change before their data moves here.
+Moved to `/csrc` (`components/csrc`, `lib/csrc`). Its database rules know people by their CSRC account,
+not the portal login, so the page holds a second session for that account, obtained through `portal-launch`
+(see `lib/csrc/session.ts`). Tasks can move the same way. Offline: `public/csrc-sw.js` and an IndexedDB outbox.
+
+Before switching people over: everyone sends any offline reports from the old CSRC site first. Reports
+waiting on a phone belong to the old address and do not carry over.
 
 ## Deploying a preview
 
