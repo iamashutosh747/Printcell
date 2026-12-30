@@ -631,7 +631,7 @@
     default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
-    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, with each agent as a heading: status colour, the net amount remaining, the oldest bill (LBP) days and the Reminder count (days in a row on this report, not counting Saturdays).", st: () => STATUSES, cols: () => ["status", "netamt", "lbp", "reminder"], pdcOnly: true },
+    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, with each agent as a heading: status colour, payment type, the net amount remaining, the oldest bill (LBP) days and the Reminder count (days in a row on this report, not counting Saturdays).", st: () => STATUSES, cols: () => ["status", "term", "netamt", "lbp", "reminder"], pdcOnly: true },
   };
   function applyView(v) {
     const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
