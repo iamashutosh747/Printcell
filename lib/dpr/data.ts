@@ -15,5 +15,5 @@ export async function fetchReport(): Promise<Report> {
 }
 export const setChequeSent = (vNumber: string, sent: boolean) => rpc("dpr_pdc_set_sent", { p_v_number: vNumber, p_sent: sent });
 export const fetchSent = async (from: string, to: string) => (await rpc<SentCheque[] | null>("dpr_pdc_sent_list", { p_from: from, p_to: to })) ?? [];
-export type ExportRow = { gl_code: string; customer_name: string | null; agent_name: string | null; payment_term?: string | null };
+export type ExportRow = { gl_code: string; customer_name: string | null; agent_name: string | null; payment_term?: string | null; reminder_days?: number | null };
 export const fetchExportRows = () => rpc<ExportRow[]>("dpr_export_customers", {});
