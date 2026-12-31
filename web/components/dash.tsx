@@ -5,13 +5,26 @@ import Link from "next/link";
 import { short } from "@/lib/portal/format";
 import type { Bill, Customer } from "@/lib/dpr/rules";
 
-export type Kpi = { label: string; value: React.ReactNode; note?: string; tone?: "bad" | "warn"; href?: string };
+export type Kpi = { label: string; value: React.ReactNode; note?: string; tone?: "bad" | "warn"; href?: string; spark?: Spark };
+export type Spark = { points: { date: string; value: number }[]; text: string };
+
+// Drawn from zero, so a small change doesn't look like a cliff.
+function Line({ spark }: { spark: Spark }) {
+  const max = Math.max(...spark.points.map((p) => p.value), 1);
+  const d = spark.points.map((p, i) => `${(i / (spark.points.length - 1)) * 100},${30 - (p.value / max) * 28}`).join(" ");
+  return (
+    <>
+      <svg className="d-spark" viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label={spark.text}><polyline points={d} /></svg>
+      <small>{spark.text}</small>
+    </>
+  );
+}
 
 export function Kpis({ items }: { items: Kpi[] }) {
   return (
     <div className="d-kpis">
       {items.map((k) => {
-        const inner = <><span>{k.label}</span><b>{k.value}</b><small className={k.tone}>{k.note}</small></>;
+        const inner = <><span>{k.label}</span><b>{k.value}</b><small className={k.tone}>{k.note}</small>{k.spark && <Line spark={k.spark} />}</>;
         return k.href ? <Link className="d-kpi" href={k.href} key={k.label}>{inner}</Link> : <div className="d-kpi" key={k.label}>{inner}</div>;
       })}
     </div>

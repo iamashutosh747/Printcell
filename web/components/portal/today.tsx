@@ -7,6 +7,7 @@ import { APPS, type AppKey } from "@/lib/apps";
 import { hhmm, num1, plural, short } from "@/lib/portal/format";
 import { covGroups, taskState, type DprCustomer, type Home, type StockItem, type StockState, type TaskOcc } from "@/lib/portal/home";
 import { fetchReport } from "@/lib/dpr/data";
+import { ChequesByMonth, spark, useTrends } from "../trends";
 import type { Report } from "@/lib/dpr/rules";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diffDays, fmtADShort, fmtBS, todayNepal, weekday, WEEKDAYS } from "@/lib/tasks/rules";
@@ -111,6 +112,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
   // The charts need more than portal_home() returns. Both reads check the person's own access.
   const hasDpr = !!home?.dpr?.statuses;
   useEffect(() => { if (hasDpr) fetchReport().then(setReport).catch(() => setReport(null)); }, [hasDpr]);
+  const trends = useTrends(!!hasDpr);
   const hasTbo = apps.includes("tbo");
   useEffect(() => {
     if (!hasTbo) return;
@@ -354,10 +356,10 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const overdueRs = report?.pdcs.filter((p) => (p.age ?? 0) > 0).reduce((s, p) => s + Number(p.amount), 0) ?? 0;
   if (d?.statuses) {
     const due = d.statuses.reduce((s, r) => s + Number(r.due), 0), n = d.statuses.reduce((s, r) => s + r.n, 0);
-    kpis.push({ label: "Outstanding (DPR)", value: `Rs ${short(due)}`, note: plural(n, "customer", "customers"), href: "/dpr" });
+    kpis.push({ label: "Outstanding (DPR)", value: `Rs ${short(due)}`, note: plural(n, "customer", "customers"), href: "/dpr", spark: spark(trends, "total") });
   }
   if (d?.cheques) {
-    kpis.push({ label: "Cheques overdue", value: d.cheques.overdue, note: overdueRs ? `Rs ${short(overdueRs)} · ${d.cheques.today} due today` : `${d.cheques.today} due today`, tone: d.cheques.overdue ? "bad" : undefined, href: "/dpr" });
+    kpis.push({ label: "Cheques overdue", value: d.cheques.overdue, note: overdueRs ? `Rs ${short(overdueRs)} · ${d.cheques.today} due today` : `${d.cheques.today} due today`, tone: d.cheques.overdue ? "bad" : undefined, href: "/dpr", spark: spark(trends, "overdue", false) });
     if (d.cheques.overdue) attention.push({ item: plural(d.cheques.overdue, "cheque past its date", "cheques past their date"), app: "dpr", figure: String(d.cheques.overdue), status: "Overdue", tone: "bad" });
   }
   if (calls) {
@@ -392,6 +394,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
   }
 
   const charts: React.ReactNode[] = [];
+  if (report && report.role !== "agent") charts.push(<ChequesByMonth key="cheques" today={report.today} />);
   if (report && report.role !== "pdc") {
     charts.push(<Card key="age" title="Receivables by bill age" href="/dpr"><HBars rows={ageBars(report.bills)} empty="No open bills." /></Card>);
     if (report.role === "full") charts.push(<Card key="who" title="Outstanding by salesperson" href="/dpr"><HBars rows={salespersonBars(report.customers, 6)} /></Card>);
