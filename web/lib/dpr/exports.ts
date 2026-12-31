@@ -164,6 +164,7 @@ export const COLS: Col[] = [
   { k: "lbs", on: true, label: "Last bill (LBS) days ago", num: true, plain: true, get: ({ c }) => n(c.lbs) },
   { k: "late", label: "Cheques past date", num: true, plain: true, get: ({ c }) => Number(c.overdue_pdc_count || 0) },
   { k: "lateamt", on: true, label: "Overdue cheques total", num: true, get: (_, pdcs) => sum(pdcs.filter((p) => p.age != null && p.age > 0)) },
+  { k: "reminder", label: "Reminder", num: true, plain: true, get: ({ r }) => n(r.reminder_days ?? null) },
 ];
 const PDC_LABELS: Record<string, string> = { due: "Total current dues", pdc: "Total PDCs", netamt: "Net amount remaining" };
 
