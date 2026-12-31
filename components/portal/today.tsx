@@ -351,12 +351,13 @@ export function Today({ apps }: { apps: AppKey[] }) {
   // Headline figures and the "needs attention" list, from whatever this person can see.
   const kpis: Kpi[] = [], attention: { item: string; app: AppKey; figure: string; status: string; tone: "bad" | "warn" }[] = [];
   const d = home?.dpr;
+  const overdueRs = report?.pdcs.filter((p) => (p.age ?? 0) > 0).reduce((s, p) => s + Number(p.amount), 0) ?? 0;
   if (d?.statuses) {
     const due = d.statuses.reduce((s, r) => s + Number(r.due), 0), n = d.statuses.reduce((s, r) => s + r.n, 0);
     kpis.push({ label: "Outstanding (DPR)", value: `Rs ${short(due)}`, note: plural(n, "customer", "customers"), href: "/dpr" });
   }
   if (d?.cheques) {
-    kpis.push({ label: "Cheques overdue", value: d.cheques.overdue, note: `${d.cheques.today} due today`, tone: d.cheques.overdue ? "bad" : undefined, href: "/dpr" });
+    kpis.push({ label: "Cheques overdue", value: d.cheques.overdue, note: overdueRs ? `Rs ${short(overdueRs)} · ${d.cheques.today} due today` : `${d.cheques.today} due today`, tone: d.cheques.overdue ? "bad" : undefined, href: "/dpr" });
     if (d.cheques.overdue) attention.push({ item: plural(d.cheques.overdue, "cheque past its date", "cheques past their date"), app: "dpr", figure: String(d.cheques.overdue), status: "Overdue", tone: "bad" });
   }
   if (calls) {
@@ -419,8 +420,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
   return (
     <main className="portal home">
       <header className="bar">
-        <h1>Overview</h1>
-        <span className="np" suppressHydrationWarning>{WEEKDAYS[weekday(today)]}, {day} {AD_LONG[month - 1]} · {fmtBS(today)}</span>
+        <span className="np" suppressHydrationWarning>{WEEKDAYS[weekday(today)]}, {day} {AD_LONG[month - 1]}</span>
         <Search index={index} dpr={!!home?.dpr?.statuses} onCustomer={onCustomer} />
       </header>
       {!apps.length ? (
@@ -431,7 +431,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
         <>
           <Kpis items={kpis} />
           <div className="d-cards">
-            <Card title="Needs attention" wide>
+            <Card title="Needs attention" main>
               {attention.length ? (
                 <div className="d-attn-wrap">
                   <table className="d-attn">

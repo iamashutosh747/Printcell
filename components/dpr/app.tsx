@@ -6,7 +6,8 @@ import { chequeWhen, chequeWindow, fmtDate, type Report } from "@/lib/dpr/rules"
 import { Customers } from "./customers";
 import { Cheques } from "./cheques";
 import { Sent } from "./sent";
-import { ageBars, Card, HBars, salespersonBars } from "../dash";
+import { short } from "@/lib/portal/format";
+import { ageBars, Card, HBars, Kpis, salespersonBars } from "../dash";
 
 export type View = "customers" | "pdc" | "sent";
 export type Toast = { text: string; undo?: () => void };
@@ -108,6 +109,14 @@ export function DprApp() {
         <span className="fresh">Data of {fmtDate(data.report_date)}{refreshed ? `, updated ${refreshed}` : ""}</span>
       </div>
 
+      {view === "customers" && data.role !== "pdc" && (
+        <Kpis items={[
+          { label: "Outstanding", value: `Rs ${short(data.customers.reduce((s, c) => s + Number(c.total_due), 0))}`, note: `${data.customers.length} customers` },
+          { label: "Bills over 90 days", value: `Rs ${short(data.bills.filter((b) => (b.age ?? 0) > 90).reduce((s, b) => s + Number(b.amount), 0))}`, note: "by bill date", tone: "bad" },
+          { label: "Cheques overdue", value: data.pdcs.filter((p) => (p.age ?? 0) > 0).length, note: `Rs ${short(data.pdcs.filter((p) => (p.age ?? 0) > 0).reduce((s, p) => s + Number(p.amount), 0))}`, tone: "bad" },
+          { label: "Past credit days", value: data.customers.filter((c) => Number(c.net_over_credit) > 0).length, note: "customers", tone: "warn" },
+        ]} />
+      )}
       {view === "customers" && data.role !== "pdc" && (
         <div className="d-cards">
           <Card title="Receivables by bill age"><HBars rows={ageBars(data.bills)} empty="No open bills." /></Card>

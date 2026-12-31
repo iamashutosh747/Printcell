@@ -228,8 +228,44 @@ button.d-hbar:hover { background: var(--soft); }
 .shell .main .deck .sw { border-radius: var(--r-lg); box-shadow: none; transform: none; animation: none; }
 .shell .main .deck .sw > i { height: 3px; }
 .shell .main .deck .sw:hover { border-color: var(--accent); }
-.shell .main h1 { font-size: 22px; }
+.shell .main h1 { font-size: 18px; }
 /* DPR's tiles carry a round status dot, not a colour block. */
 .shell .main .dpr .deck .sw > i { width: 12px; height: 12px; background: none; }
 .rail .brand { font-size: 17px; font-weight: 600; color: #fff; padding: 0 10px; }
 @media (max-width: 760px) { .rail .brand { width: 100%; } }
+
+/* ---------- top bar and side menu, as in the approved mock-up ---------- */
+.page { min-width: 0; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.topbar strong { font-size: 18px; font-weight: 600; }
+.topbar .np { font-size: 13px; color: var(--ink-3); }
+.topbar .theme-toggle { margin-left: auto; height: 34px; font-size: 13.5px; }
+.shell .page > .main { padding: 16px 20px 32px; }
+.shell { grid-template-columns: 216px minmax(0, 1fr); }
+.rail .brand { padding: 4px 10px 6px; }
+.rail .who { order: 2; margin-top: auto; }
+.rail .who strong { font-size: 13.5px; }
+.rail-end { order: 3; margin-top: 0; }
+.rail .chip > b { flex: 1; }
+.rail .chip .n { font-size: 12px; background: rgba(255, 255, 255, .11); color: #fff; border-radius: 4px; padding: 0 6px; }
+.kpi b, .d-kpi b { font-size: 26px; }
+.d-kpi { padding: 14px 16px; }
+@media (min-width: 1280px) {
+  .d-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .d-card.main-card { grid-column: span 2; }
+}
+@media (max-width: 1279px) { .d-card.main-card { grid-column: 1 / -1; } }
+@media (max-width: 760px) {
+  .rail .who { display: none; }
+  .rail .brand { width: auto; flex: 1; }
+  .rail-end { margin: 0; }
+  .rail .chip .n { display: none; }
+  .topbar { padding: 8px 14px; }
+  .topbar .theme-toggle { height: 40px; }
+  .shell .page > .main { padding: 12px 12px 32px; }
+  .d-kpi b { font-size: 21px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+}
+.topbar .theme-toggle { border: 1px solid var(--rule-2); background: var(--paper); color: var(--ink); }
+.topbar .theme-toggle:hover { background: var(--soft); }
+@media (max-width: 760px) { .rail-end { order: 1; } .rail .chips { order: 3; } }
