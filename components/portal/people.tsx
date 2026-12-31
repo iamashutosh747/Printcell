@@ -116,7 +116,7 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
           <input id="e-pass" type="password" autoComplete="new-password" maxLength={72} value={f.password} onChange={(e) => set({ password: e.target.value })} />
           <p className="hint">{u ? (u.password_set ? "Leave blank to keep their current password." : "They can't sign in until you set one.") : "At least 8 characters. Leave blank to set it later."}</p></div>
         <div>{select("e-type", "Staff type", "staff_type", opts([["", "Not set"], ...Object.entries(TYPE_LABEL)]))}
-          <p className="hint">Recorded for access rules still to come. It doesn’t change what they can open yet.</p></div>
+          <p className="hint">Sales get DPR only as “One agent’s customers”. Coverage opens only for Management and portal admins.</p></div>
         <div className="checks">
           <label className="check"><input type="checkbox" checked={f.active} disabled={self} onChange={(e) => set({ active: e.target.checked })} /> Can sign in</label>
           <label className="check"><input type="checkbox" checked={f.is_admin} disabled={self} onChange={(e) => set({ is_admin: e.target.checked })} /> Portal admin (manages people)</label>
