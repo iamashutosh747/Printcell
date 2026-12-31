@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { when } from "@/lib/portal/format";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Panel, Toast, usePanel, useToast } from "./panel";
+import { Unassigned } from "./unassigned";
 
 type Account = { id: string; username: string; full_name: string; role: string; active: boolean };
 type User = {
@@ -195,6 +196,7 @@ export function People({ myId }: { myId: string }) {
           ) : <p className="empty">Nobody matches “{needle}”.</p>}
         </div>
       </section>
+      <Unassigned />
       {error && <p className="msg error" role="status">{error}</p>}
       <Panel panel={panel} close={close} />
       <Toast toast={toast} hide={hide} />
