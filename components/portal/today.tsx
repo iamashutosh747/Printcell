@@ -2,18 +2,22 @@
 
 // Today, across every app this person can use, on one screen.
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { APPS, type AppKey } from "@/lib/apps";
 import { hhmm, num1, plural, short } from "@/lib/portal/format";
 import { covGroups, taskState, type DprCustomer, type Home, type StockItem, type StockState, type TaskOcc } from "@/lib/portal/home";
+import { fetchReport } from "@/lib/dpr/data";
+import type { Report } from "@/lib/dpr/rules";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diffDays, fmtADShort, fmtBS, todayNepal, weekday, WEEKDAYS } from "@/lib/tasks/rules";
+import { ageBars, Card, HBars, Kpis, salespersonBars, type Kpi } from "../dash";
 import { setChipStatus, type ChipText } from "./chip-status";
 import { callPanel, chequePanel, costCentrePanel, customerPanel, statusPanel, STATUSES, STOCK_INK, stockPanel, watchPanel, type Open } from "./drilldown";
 import { Panel, Toast, usePanel, useToast } from "./panel";
 import { Search, type Entry } from "./search";
 
-const LIST_CAP = 40; // rows rendered per list before fitting; the rest only count towards "more"
+const LIST_CAP = 8; // rows per list; the rest only count towards "more"
+type Cover = { key: string; label: string; months: number; now: boolean; soon: boolean; order: number };
 const AD_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MORE_TEXT: Record<string, (n: number) => string> = {
   tasks: (n) => `${plural(n, "more task", "more tasks")} in Tasks`,
@@ -22,53 +26,12 @@ const MORE_TEXT: Record<string, (n: number) => string> = {
   stock: (n) => `${plural(n, "more product", "more products")} in Stock`,
 };
 
-// On computer screens the page fits one window: rows that don't fit are hidden and counted in the "more" line.
-// Only attributes React never sets are touched here.
-function fitLists(root: HTMLElement) {
-  const fits = matchMedia("(min-width: 1000px) and (min-height: 600px)").matches;
-  for (const area of root.querySelectorAll<HTMLElement>(".area[data-app]")) {
-    const body = area.querySelector<HTMLElement>(".area-body")!, more = body.querySelector<HTMLElement>(".more");
-    const items = [...body.querySelectorAll<HTMLElement>(".fit")];
-    if (!items.length) continue;
-    items.forEach((i) => (i.hidden = false));
-    let hidden = 0;
-    const update = () => {
-      if (more) {
-        const n = Number(more.dataset.base) + hidden;
-        more.hidden = n === 0;
-        more.textContent = n ? MORE_TEXT[area.dataset.app!](n) : "";
-      }
-      body.querySelectorAll<HTMLElement>(".fit-group").forEach((g) => (g.hidden = !g.querySelector(".fit:not([hidden])")));
-    };
-    update();
-    if (!fits) continue;
-    for (let i = items.length - 1; i >= 1 && body.scrollHeight > body.clientHeight + 1; i--) {
-      items[i].hidden = true; hidden++; update();
-    }
-  }
-}
-
-// Grid placement: the first area runs the full height on the left; DPR's swatch deck leads on the right.
-function layout(keys: AppKey[], deckFirst: boolean) {
-  const a = keys.includes("tasks") ? "tasks" : keys.includes("csrc") ? "csrc" : keys[0];
-  const rest = keys.filter((k) => k !== a).sort((x, y) => (x === "dpr" ? -1 : y === "dpr" ? 1 : 0));
-  const placed = [a, ...rest];
-  const deckTop = rest[0] === "dpr" && deckFirst;
-  const two = deckTop ? "auto minmax(0,1fr)" : "minmax(0,1fr) minmax(0,1fr)";
-  let cols = "minmax(0,1fr)", rows = "minmax(0,1fr)", areas = '"a"';
-  if (placed.length === 2) { cols = "minmax(0,1fr) minmax(0,1.5fr)"; areas = '"a b"'; }
-  if (placed.length === 3) { cols = "minmax(0,1fr) minmax(0,1.5fr)"; areas = '"a b" "a c"'; rows = two; }
-  if (placed.length === 4) { cols = "minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr)"; areas = '"a b b" "a c d"'; rows = two; }
-  if (placed.length === 5) { cols = "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)"; areas = '"a b b b" "a c d e"'; rows = two; }
-  return { placed, style: { "--cols": cols, "--rows": rows, "--areas": areas } as React.CSSProperties };
-}
-
 const appOf = (k: AppKey) => APPS.find((a) => a.key === k)!;
 
-function Area({ k, title, sum, foot, error, children, ga }: { k: AppKey; title: string; sum: React.ReactNode; foot?: React.ReactNode; error?: string; children: React.ReactNode; ga?: string }) {
+function Area({ k, title, sum, foot, error, children }: { k: AppKey; title: string; sum: React.ReactNode; foot?: React.ReactNode; error?: string; children: React.ReactNode }) {
   const app = appOf(k);
   return (
-    <section className="area" data-app={k} style={{ "--i": app.ink, "--ga": ga } as React.CSSProperties} aria-labelledby={`h-${k}`}>
+    <section className="area" data-app={k} aria-labelledby={`h-${k}`}>
       <div className="area-head">
         <h2 id={`h-${k}`}>{title}</h2><span className="sum">{sum}</span>
         <Link className="link open" href={`/${k}`}>Open {app.name}</Link>
@@ -79,7 +42,7 @@ function Area({ k, title, sum, foot, error, children, ga }: { k: AppKey; title: 
     </section>
   );
 }
-const More = ({ app, base }: { app: AppKey; base: number }) => <Link className="more" href={`/${app}`} data-base={base} />;
+const More = ({ app, base }: { app: AppKey; base: number }) => (base > 0 ? <Link className="more" href={`/${app}`}>{MORE_TEXT[app](base)}</Link> : null);
 
 const occKey = (o: TaskOcc) => `${o.task.id}|${o.due}`;
 function taskMeta(o: TaskOcc, isLate: boolean, today: string) {
@@ -116,11 +79,10 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const [sent, setSent] = useState<Set<string>>(new Set()); // ticked on this screen
   const [saving, setSaving] = useState("");
   const [taskError, setTaskError] = useState("");
-  const [fan, setFan] = useState(true);
-  const [phone, setPhone] = useState(false);
+  const [report, setReport] = useState<Report | null>(null); // bills and cheques, for the DPR charts
+  const [tbo, setTbo] = useState<Cover[] | null>(null);
   const { panel, open, close } = usePanel();
   const { toast, show, hide } = useToast();
-  const grid = useRef<HTMLDivElement>(null);
   const today = todayNepal();
   const hasStock = apps.includes("stock");
 
@@ -142,10 +104,25 @@ export function Today({ apps }: { apps: AppKey[] }) {
 
   useEffect(() => {
     if (!apps.length) return;
-    setPhone(matchMedia("(max-width: 760px)").matches);
     load();
     if (hasStock) loadStock();
   }, [apps.length, hasStock, load, loadStock]);
+
+  // The charts need more than portal_home() returns. Both reads check the person's own access.
+  const hasDpr = !!home?.dpr?.statuses;
+  useEffect(() => { if (hasDpr) fetchReport().then(setReport).catch(() => setReport(null)); }, [hasDpr]);
+  const hasTbo = apps.includes("tbo");
+  useEffect(() => {
+    if (!hasTbo) return;
+    (async () => {
+      const [{ loadDataset }, { compute, statusOf }] = await Promise.all([import("@/lib/tbo/data"), import("@/lib/tbo/forecast")]);
+      const r = compute(await loadDataset(supabaseBrowser()), "blend", 12);
+      setTbo(r.items.map((i) => {
+        const use = i.F.slice(0, 3).reduce((s, n) => s + n, 0) / 3, st = statusOf(i, r.cfg.Lair);
+        return { key: i.key, label: i.label, months: use > 0 ? i.stock / use : Infinity, now: st === "now", soon: st === "soon", order: i.rec.total };
+      }));
+    })().catch(() => setTbo([]));
+  }, [hasTbo]);
 
   // Submit or withdraw one task occurrence.
   const setTask = useCallback(async (o: TaskOcc, on: boolean, quiet = false): Promise<boolean> => {
@@ -193,18 +170,6 @@ export function Today({ apps }: { apps: AppKey[] }) {
   }, [home, tasks, calls, cov, stock, openN, lateN, redStatus]);
 
   const keys = apps.filter((k) => k === "stock" || (home && (home as unknown as Record<string, unknown>)[k]));
-  const { placed, style } = layout(keys.length ? keys : ["tasks"], !!home?.dpr?.statuses);
-  const ga = (k: AppKey) => "abcde"[placed.indexOf(k)];
-
-  useLayoutEffect(() => { if (grid.current) fitLists(grid.current); });
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-    const onResize = () => { clearTimeout(t); t = setTimeout(() => { if (grid.current) fitLists(grid.current); }, 120); };
-    addEventListener("resize", onResize);
-    return () => { removeEventListener("resize", onResize); clearTimeout(t); };
-  }, []);
-  // The swatch deck fans out once.
-  useEffect(() => { if (home) { const t = setTimeout(() => setFan(false), 1500); return () => clearTimeout(t); } }, [home]);
 
   const taskPanel = (o: TaskOcc, isLate: boolean) => open({
     key: `task-${occKey(o)}`, title: o.task.name, band: "var(--m)",
@@ -242,7 +207,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
       );
     };
     return (
-      <Area k="tasks" key="tasks" ga={ga("tasks")} title="Tasks" error={taskError}
+      <Area k="tasks" key="tasks" title="Tasks" error={taskError}
         sum={openN ? plural(openN, "to do", "to do") + (lateN ? `, ${lateN} late` : "") : "nothing left today"}
         foot={<><span><b>{waiting.length + ticked.length}</b> waiting for approval</span>{t.is_admin && t.to_review != null && <span><b>{t.to_review}</b> for you to review</span>}</>}>
         {!all.length ? <p className="empty-note">{waiting.length ? "Everything is ticked off. " : "Nothing is due. "}Open Tasks to see the week ahead.</p> : (
@@ -261,7 +226,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
     const done = list.filter((x) => x.status === "completed").length;
     const shown = list.slice(0, LIST_CAP);
     return (
-      <Area k="csrc" key="csrc" ga={ga("csrc")} title="Calls today" sum={list.length ? `${plural(list.length, "call", "calls")}, ${done} done` : "none booked"}
+      <Area k="csrc" key="csrc" title="Calls today" sum={list.length ? `${plural(list.length, "call", "calls")}, ${done} done` : "none booked"}
         foot={(c.overdue_calls || c.visits_due != null) ? (
           <>
             {!!c.overdue_calls && <span><b>{c.overdue_calls}</b> earlier {c.overdue_calls === 1 ? "call" : "calls"} still open</span>}
@@ -300,25 +265,17 @@ export function Today({ apps }: { apps: AppKey[] }) {
       </>
     ) : null;
     if (!d.statuses) { // PDC-only access: cheques are the whole story
-      return <Area k="dpr" key="dpr" ga={ga("dpr")} title="Cheques" sum={asOf} foot={foot}><p className="empty-note">Pick a figure below to see the cheques.</p></Area>;
+      return <Area k="dpr" key="dpr" title="Cheques" sum={asOf} foot={foot}><p className="empty-note">Pick a figure below to see the cheques.</p></Area>;
     }
     const by = new Map(d.statuses.map((s) => [s.status, s]));
     const total = d.statuses.reduce((s, r) => s + r.n, 0);
     const sum = plural(total, "customer", "customers") + (d.role === "agent" && d.agent ? ` of ${d.agent}` : "") + (asOf ? `, ${asOf}` : "");
     return (
-      <Area k="dpr" key="dpr" ga={ga("dpr")} title="Customer dues" sum={sum} foot={foot}>
-        <div className={`deck${fan ? " fan" : ""}`}>
-          {STATUSES.map(([status, ink, what], i) => {
-            const n = by.get(status)?.n ?? 0, due = by.get(status)?.due ?? 0;
-            return (
-              <button type="button" key={status} className={`sw${n ? "" : " zero"}`} disabled={!n} style={{ "--s": ink, "--n": i } as React.CSSProperties}
-                aria-pressed={panel?.key === `status-${status}`} aria-label={`${status}: ${plural(n, "customer", "customers")}, Rs ${short(due)}. ${what}`}
-                onClick={() => statusPanel(open, status)}>
-                <i /><span><b>{n}</b><small>{status}</small><small>{n ? `Rs ${short(due)}` : "–"}</small></span>
-              </button>
-            );
-          })}
-        </div>
+      <Area k="dpr" key="dpr" title="Customer dues" sum={sum} foot={foot}>
+        <HBars rows={STATUSES.map(([status, ink, what]) => {
+          const n = by.get(status)?.n ?? 0, due = by.get(status)?.due ?? 0;
+          return { label: status, value: n, swatch: ink, text: `${n} · Rs ${short(due)}`, onClick: n ? () => statusPanel(open, status) : undefined };
+        })} />
       </Area>
     );
   }
@@ -328,7 +285,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
     const cut = c.cutoff ? `issued up to ${fmtADShort(c.cutoff, false)}` : "";
     const shown = red.slice(0, LIST_CAP);
     return (
-      <Area k="coverage" key="coverage" ga={ga("coverage")} title="Over-supplied toner"
+      <Area k="coverage" key="coverage" title="Over-supplied toner"
         sum={red.length ? `${plural(red.length, "customer", "customers")} sent too much` : "nothing over"}
         foot={<>
           {watch.length > 0 && <button type="button" className="fig" onClick={() => watchPanel(open, watch)}><b>{watch.length}</b> more to watch</button>}
@@ -355,12 +312,12 @@ export function Today({ apps }: { apps: AppKey[] }) {
 
   function stockArea() {
     const s = stock;
-    const props = { k: "stock" as const, ga: ga("stock"), title: "Stock to order" };
+    const props = { k: "stock" as const, title: "Stock to order" };
     if ("loading" in s) return <Area {...props} key="stock" sum="Loading…"><p className="empty-note">Loading the reorder plan…</p></Area>;
     if ("error" in s) return <Area {...props} key="stock" sum=""><p className="empty-note">{s.error} <button type="button" className="link" onClick={loadStock}>Try again</button></p></Area>;
     const now = s.counts["Order now"] || 0, soon = s.counts["Order soon"] || 0;
     if (!s.as_of) return <Area {...props} key="stock" sum="no data yet"><p className="empty-note">Nothing imported yet. Open Stock and import the CSV files.</p></Area>;
-    const items = s.items.slice(0, phone ? 8 : LIST_CAP); // phones: a short list, the rest in Stock
+    const items = s.items.slice(0, LIST_CAP);
     return (
       <Area {...props} key="stock" sum={now || soon ? `${now} now, ${soon} soon` : "nothing due"}
         foot={<><span><b>{s.counts.Overstock || 0}</b> overstock</span><span>posted to {s.as_of} BS</span></>}>
@@ -391,22 +348,110 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const make = { tasks: tasksArea, csrc: csrcArea, dpr: dprArea, coverage: coverageArea, stock: stockArea } as const;
   const [, month, day] = today.split("-").map(Number);
 
+  // Headline figures and the "needs attention" list, from whatever this person can see.
+  const kpis: Kpi[] = [], attention: { item: string; app: AppKey; figure: string; status: string; tone: "bad" | "warn" }[] = [];
+  const d = home?.dpr;
+  if (d?.statuses) {
+    const due = d.statuses.reduce((s, r) => s + Number(r.due), 0), n = d.statuses.reduce((s, r) => s + r.n, 0);
+    kpis.push({ label: "Outstanding (DPR)", value: `Rs ${short(due)}`, note: plural(n, "customer", "customers"), href: "/dpr" });
+  }
+  if (d?.cheques) {
+    kpis.push({ label: "Cheques overdue", value: d.cheques.overdue, note: `${d.cheques.today} due today`, tone: d.cheques.overdue ? "bad" : undefined, href: "/dpr" });
+    if (d.cheques.overdue) attention.push({ item: plural(d.cheques.overdue, "cheque past its date", "cheques past their date"), app: "dpr", figure: String(d.cheques.overdue), status: "Overdue", tone: "bad" });
+  }
+  if (calls) {
+    const left = calls.filter((x) => x.status !== "completed"), none = left.filter((x) => !x.engineers);
+    kpis.push({ label: "Service calls today", value: calls.length, note: none.length ? `${none.length} without an engineer` : `${left.length} still open`, tone: none.length ? "warn" : undefined, href: "/csrc" });
+    for (const x of none) attention.push({ item: x.customer, app: "csrc", figure: hhmm(x.from) || "Today", status: "No engineer", tone: "warn" });
+  }
+  if (tasks) {
+    kpis.push({ label: "Tasks to do", value: openN, note: lateN ? `${lateN} late` : "none late", tone: lateN ? "bad" : undefined, href: "/tasks" });
+    // One line per task: a daily task missed for weeks is one thing to deal with, not thirty.
+    const byTask = new Map<string, TaskOcc[]>();
+    for (const o of tasks.late.filter((o) => !sent.has(occKey(o)))) byTask.set(o.task.id, [...(byTask.get(o.task.id) ?? []), o]);
+    for (const list of byTask.values()) {
+      const oldest = diffDays(home!.today, list[list.length - 1].due);
+      attention.push({ item: list[0].task.name, app: "tasks", figure: list.length > 1 ? `${list.length} missed` : plural(oldest, "day", "days"), status: "Late", tone: "bad" });
+    }
+  }
+  if ("counts" in stock) {
+    const now = stock.counts["Order now"] || 0, soon = stock.counts["Order soon"] || 0;
+    kpis.push({ label: "Stock items to order", value: now + soon, note: `${now} to order now`, tone: now ? "warn" : undefined, href: "/stock" });
+    for (const x of stockItems.filter((x) => x.status === "Order now").slice(0, 3)) attention.push({ item: x.name, app: "stock", figure: x.need ?? "", status: "Order now", tone: "bad" });
+  }
+  const tboOrder = tbo?.filter((i) => i.order > 0) ?? [];
+  if (tbo) {
+    const now = tboOrder.filter((i) => i.now);
+    kpis.push({ label: "Digital TBO to order", value: tboOrder.length, note: `${now.length} to order now`, tone: now.length ? "warn" : undefined, href: "/tbo" });
+    for (const i of now.slice(0, 3)) attention.push({ item: i.label, app: "tbo", figure: `${num1(i.order)} pieces`, status: "Order now", tone: "bad" });
+  }
+  if (cov) {
+    kpis.push({ label: "Over-supplied toner", value: cov.red.length, note: `${cov.watch.length} more to watch`, tone: cov.red.length ? "warn" : undefined, href: "/coverage" });
+    for (const g of cov.red.slice(0, 3)) attention.push({ item: g.name, app: "coverage", figure: `+${num1(g.excess)}`, status: "Over-supplied", tone: "warn" });
+  }
+
+  const charts: React.ReactNode[] = [];
+  if (report && report.role !== "pdc") {
+    charts.push(<Card key="age" title="Receivables by bill age" href="/dpr"><HBars rows={ageBars(report.bills)} empty="No open bills." /></Card>);
+    if (report.role === "full") charts.push(<Card key="who" title="Outstanding by salesperson" href="/dpr"><HBars rows={salespersonBars(report.customers, 6)} /></Card>);
+  }
+  if (stockItems.length) charts.push(
+    <Card key="stock" title="Stock against need" href="/stock">
+      <HBars max={100} rows={stockItems.slice(0, 6).map((x) => ({ label: x.name, value: (Math.max(0, x.stock) / Math.max(1, x.stock + x.qty)) * 100, text: `${num1(x.stock)} of ${num1(x.stock + x.qty)}`, color: x.status === "Order now" ? "var(--bad)" : "var(--series-2)" }))} />
+    </Card>,
+  );
+  if (tbo?.length) charts.push(
+    <Card key="tbo" title="Digital TBO months of cover" href="/tbo">
+      <HBars max={8} rows={[...tbo].filter((i) => Number.isFinite(i.months)).sort((a, b) => a.months - b.months).slice(0, 6)
+        .map((i) => ({ label: i.label, value: i.months, text: `${i.months.toFixed(1)} mo`, color: i.now ? "var(--bad)" : i.soon ? "var(--series-2)" : undefined }))} />
+    </Card>,
+  );
+  if (cov?.red.length) charts.push(
+    <Card key="cov" title="Toner supplied against usage" href="/coverage">
+      <HBars rows={cov.red.slice(0, 6).map((g) => {
+        const used = g.red.reduce((s, r) => s + Number(r.expected), 0), extra = g.red.reduce((s, r) => s + Number(r.excess), 0);
+        return { label: g.name, value: used, extra, text: `+${num1(extra)} extra`, onClick: () => costCentrePanel(open, g) };
+      })} />
+      <p className="d-legend"><span><i style={{ background: "var(--series)" }} />Explained by usage</span><span><i style={{ background: "var(--series-2)" }} />Extra supplied</span></p>
+    </Card>,
+  );
+
   return (
     <main className="portal home">
       <header className="bar">
-        <h1 suppressHydrationWarning>{WEEKDAYS[weekday(today)]}, {day} {AD_LONG[month - 1]}</h1>
-        <span className="np" suppressHydrationWarning>{fmtBS(today)}</span>
+        <h1>Overview</h1>
+        <span className="np" suppressHydrationWarning>{WEEKDAYS[weekday(today)]}, {day} {AD_LONG[month - 1]} · {fmtBS(today)}</span>
         <Search index={index} dpr={!!home?.dpr?.statuses} onCustomer={onCustomer} />
       </header>
-      <div className="areas" ref={grid} style={style}>
-        {!apps.length ? (
-          <section className="area" style={{ "--i": "var(--k)" } as React.CSSProperties}><p className="empty-note" style={{ padding: 18 }}>You don’t have any apps yet. Ask an admin to add you.</p></section>
-        ) : !home ? (
-          !failed && apps.map((k) => <section className="area" key={k} style={{ "--i": appOf(k).ink } as React.CSSProperties}><div className="area-head"><h2>{appOf(k).name}</h2><span className="sum">Loading…</span></div></section>)
-        ) : (
-          placed.filter((k) => keys.includes(k) && k in make).map((k) => make[k as keyof typeof make]())
-        )}
-      </div>
+      {!apps.length ? (
+        <p className="empty-note">You don’t have any apps yet. Ask an admin to add you.</p>
+      ) : !home ? (
+        !failed && <p className="boot">Loading…</p>
+      ) : (
+        <>
+          <Kpis items={kpis} />
+          <div className="d-cards">
+            <Card title="Needs attention" wide>
+              {attention.length ? (
+                <div className="d-attn-wrap">
+                  <table className="d-attn">
+                    <thead><tr><th>Item</th><th>Section</th><th className="num">Figure</th><th>Status</th></tr></thead>
+                    <tbody>
+                      {attention.map((a, i) => (
+                        <tr key={i}><td><Link href={`/${a.app}`}>{a.item}</Link></td><td>{appOf(a.app).name}</td><td className="num">{a.figure}</td><td><span className={`d-pill ${a.tone}`}>{a.status}</span></td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="empty-note">Nothing needs attention right now.</p>}
+            </Card>
+            {charts}
+          </div>
+          <div className="areas">
+            {keys.filter((k) => k in make).map((k) => make[k as keyof typeof make]())}
+          </div>
+        </>
+      )}
       {failed && <p className="msg error" role="alert">Couldn’t load today’s work. <button type="button" className="link" onClick={load}>Try again</button></p>}
       <Panel panel={panel} close={close} />
       <Toast toast={toast} hide={hide} />

@@ -6,6 +6,7 @@ import { chequeWhen, chequeWindow, fmtDate, type Report } from "@/lib/dpr/rules"
 import { Customers } from "./customers";
 import { Cheques } from "./cheques";
 import { Sent } from "./sent";
+import { ageBars, Card, HBars, salespersonBars } from "../dash";
 
 export type View = "customers" | "pdc" | "sent";
 export type Toast = { text: string; undo?: () => void };
@@ -107,6 +108,12 @@ export function DprApp() {
         <span className="fresh">Data of {fmtDate(data.report_date)}{refreshed ? `, updated ${refreshed}` : ""}</span>
       </div>
 
+      {view === "customers" && data.role !== "pdc" && (
+        <div className="d-cards">
+          <Card title="Receivables by bill age"><HBars rows={ageBars(data.bills)} empty="No open bills." /></Card>
+          {data.role === "full" && <Card title="Outstanding by salesperson"><HBars rows={salespersonBars(data.customers, 5)} /></Card>}
+        </div>
+      )}
       {view === "customers" && <Customers data={data} onToast={setToast} />}
       {view === "pdc" && <Cheques data={data} error={saveError} onSent={setSent} />}
       {view === "sent" && <Sent today={data.today} />}
