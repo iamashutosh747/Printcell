@@ -7,6 +7,7 @@ import { Customers } from "./customers";
 import { Cheques } from "./cheques";
 import { Sent } from "./sent";
 import { short } from "@/lib/portal/format";
+import { ChequesByMonth, spark, useTrends } from "../trends";
 import { ageBars, Card, HBars, Kpis, salespersonBars } from "../dash";
 
 export type View = "customers" | "pdc" | "sent";
@@ -21,6 +22,7 @@ export function DprApp() {
   const [view, setView] = useState<View | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [saveError, setSaveError] = useState("");
+  const trends = useTrends(!!data);
   const pending = useRef(0);
 
   const load = useCallback(async () => {
@@ -111,9 +113,9 @@ export function DprApp() {
 
       {view === "customers" && data.role !== "pdc" && (
         <Kpis items={[
-          { label: "Outstanding", value: `Rs ${short(data.customers.reduce((s, c) => s + Number(c.total_due), 0))}`, note: `${data.customers.length} customers` },
-          { label: "Bills over 90 days", value: `Rs ${short(data.bills.filter((b) => (b.age ?? 0) > 90).reduce((s, b) => s + Number(b.amount), 0))}`, note: "by bill date", tone: "bad" },
-          { label: "Cheques overdue", value: data.pdcs.filter((p) => (p.age ?? 0) > 0).length, note: `Rs ${short(data.pdcs.filter((p) => (p.age ?? 0) > 0).reduce((s, p) => s + Number(p.amount), 0))}`, tone: "bad" },
+          { label: "Outstanding", value: `Rs ${short(data.customers.reduce((s, c) => s + Number(c.total_due), 0))}`, note: `${data.customers.length} customers`, spark: spark(trends, "total") },
+          { label: "Bills over 90 days", value: `Rs ${short(data.bills.filter((b) => (b.age ?? 0) > 90).reduce((s, b) => s + Number(b.amount), 0))}`, note: "by bill date", tone: "bad", spark: spark(trends, "over90") },
+          { label: "Cheques overdue", value: data.pdcs.filter((p) => (p.age ?? 0) > 0).length, note: `Rs ${short(data.pdcs.filter((p) => (p.age ?? 0) > 0).reduce((s, p) => s + Number(p.amount), 0))}`, tone: "bad", spark: spark(trends, "overdue", false) },
           { label: "Past credit days", value: data.customers.filter((c) => Number(c.net_over_credit) > 0).length, note: "customers", tone: "warn" },
         ]} />
       )}
@@ -123,6 +125,7 @@ export function DprApp() {
           {data.role === "full" && <Card title="Outstanding by salesperson"><HBars rows={salespersonBars(data.customers, 5)} /></Card>}
         </div>
       )}
+      {data.role !== "agent" && view === (data.role === "pdc" ? "sent" : "customers") && <div className="d-cards"><ChequesByMonth today={data.today} /></div>}
       {view === "customers" && <Customers data={data} onToast={setToast} />}
       {view === "pdc" && <Cheques data={data} error={saveError} onSent={setSent} />}
       {view === "sent" && <Sent today={data.today} />}
