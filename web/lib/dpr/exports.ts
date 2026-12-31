@@ -65,8 +65,9 @@ export async function chequesPdf(rows: Cheque[], o: { company: CompanyFilter; to
   const { jsPDF, autoTable } = await pdfLibs();
   const showSent = o.sent === "all";
   const both = o.company === "all";
-  const head = ["Customer", ...(both ? ["Company"] : []), "Cheque no.", "Cheque date", "Age", "Status", ...(showSent ? ["Sent"] : []), "Amount"];
-  const body = rows.map((p) => [p.customer_name || "", ...(both ? [COMPANY[p.company ?? "pc"]] : []), p.cheque_no || p.v_number || "", fmtDate(p.cheque_date, true), String(p.age),
+  const cls = o.company !== "pc";
+  const head = ["Customer", ...(both ? ["Company"] : []), ...(cls ? ["Class"] : []), "Cheque no.", "Cheque date", "Age", "Status", ...(showSent ? ["Sent"] : []), "Amount"];
+  const body = rows.map((p) => [p.customer_name || "", ...(both ? [COMPANY[p.company ?? "pc"]] : []), ...(cls ? [p.class_name || ""] : []), p.cheque_no || p.v_number || "", fmtDate(p.cheque_date, true), String(p.age),
     chequeWhen(p) ?? "", ...(showSent ? [p.sent ? "Yes" : ""] : []), money(p.amount)]);
   const last = head.length - 1;
   const foot = [`Total (${rows.length})`, ...Array<string>(last - 1).fill(""), money(sum(rows))];
@@ -86,13 +87,14 @@ export async function chequesPdf(rows: Cheque[], o: { company: CompanyFilter; to
 export async function sentExcel(rows: SentCheque[], from: string, to: string, company: CompanyFilter) {
   const XLSX = await import("xlsx");
   const both = company === "all";
-  const co = (r: SentCheque) => (both ? [COMPANY[r.company ?? "pc"]] : []);
-  const aoa: (string | number)[][] = [["Sent on", ...(both ? ["Company"] : []), "Customer name", "Cheque no.", "Cheque date", "Amount"]];
+  const cls = company !== "pc";
+  const co = (r: SentCheque) => [...(both ? [COMPANY[r.company ?? "pc"]] : []), ...(cls ? [r.class_name || ""] : [])];
+  const aoa: (string | number)[][] = [["Sent on", ...(both ? ["Company"] : []), ...(cls ? ["Class"] : []), "Customer name", "Cheque no.", "Cheque date", "Amount"]];
   rows.forEach((r) => aoa.push([fmtDate(r.sent_date, true), ...co(r), r.customer_name || "", r.cheque_no || r.v_number || "", fmtDate(r.cheque_date, true), Number(r.amount || 0)]));
-  aoa.push(["", ...(both ? [""] : []), `Total (${rows.length})`, "", "", sum(rows)]);
+  aoa.push(["", ...(both ? [""] : []), ...(cls ? [""] : []), `Total (${rows.length})`, "", "", sum(rows)]);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = [{ wch: 14 }, ...(both ? [{ wch: 14 }] : []), { wch: 38 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
-  const amount = both ? "F" : "E";
+  ws["!cols"] = [{ wch: 14 }, ...(both ? [{ wch: 14 }] : []), ...(cls ? [{ wch: 16 }] : []), { wch: 38 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
+  const amount = "ABCDEFG"[aoa[0].length - 1];
   for (let i = 1; i < aoa.length; i++) { const c = ws[amount + (i + 1)]; if (c) { c.t = "n"; c.z = "#,##0.00"; } }
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Sent cheques");

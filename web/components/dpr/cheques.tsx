@@ -27,6 +27,7 @@ export function Cheques({ data, company, onCompany, error, onSent }: {
     (when === "all" || chequeWhen(p) === when) && (sent === "all" || (sent === "sent") === p.sent));
   const sentCount = base.filter((p) => p.sent).length;
   const total = sum(rows);
+  const showClass = company !== "pc";
 
   async function exportPdf() {
     if (!rows.length) return setExportError("Nothing to export with these filters.");
@@ -67,20 +68,21 @@ export function Cheques({ data, company, onCompany, error, onSent }: {
         <div className="tbl-wrap">
           {!rows.length ? <p className="empty">No cheques match these filters.{q.trim() ? " Only cheques dated up to tomorrow are listed here." : ""}</p> : (
             <table className="pdc-table">
-              <thead><tr><th className="chk">Sent</th><th>Customer</th><th className="d-only">Cheque no.</th><th>Cheque date</th><th className="num">Amount</th></tr></thead>
+              <thead><tr><th className="chk">Sent</th><th>Customer</th>{showClass && <th className="d-only">Class</th>}<th className="d-only">Cheque no.</th><th>Cheque date</th><th className="num">Amount</th></tr></thead>
               <tbody>{rows.map((p, i) => {
                 const w = chequeWhen(p)!;
                 return (
                   <tr key={`${chequeKey(p)}-${i}`} className={p.sent ? "is-sent" : undefined}>
                     <td className="chk"><input type="checkbox" checked={p.sent} aria-label={`Sent: ${p.customer_name} ${p.cheque_no || ""}`} onChange={(e) => onSent(p, e.target.checked)} /></td>
-                    <td className="cust"><span>{p.customer_name}</span><small>{company === "all" && p.company ? `${COMPANY[p.company]} · ` : ""}{p.v_number}{p.agent_name ? ` · ${p.agent_name}` : ""}</small></td>
+                    <td className="cust"><span>{p.customer_name}</span><small>{company === "all" && p.company ? `${COMPANY[p.company]} · ` : ""}{p.v_number}{p.agent_name ? ` · ${p.agent_name}` : ""}</small>{p.class_name && <small className="m-only">{p.class_name}</small>}</td>
+                    {showClass && <td className="d-only">{p.class_name || "–"}</td>}
                     <td className="d-only">{p.cheque_no || p.v_number || "–"}</td>
                     <td>{fmtDate(p.cheque_date, true)}<br /><span className={`when${w === "Overdue" ? " over" : ""}`} style={dot(w)}>{w === "Overdue" ? `${plural(p.age!, "day")} late` : w}</span></td>
                     <Money n={p.amount} />
                   </tr>
                 );
               })}</tbody>
-              <tfoot><tr><td /><td>Total ({rows.length})</td><td className="d-only" /><td /><Money n={total} /></tr></tfoot>
+              <tfoot><tr><td /><td>Total ({rows.length})</td>{showClass && <td className="d-only" />}<td className="d-only" /><td /><Money n={total} /></tr></tfoot>
             </table>
           )}
         </div>
