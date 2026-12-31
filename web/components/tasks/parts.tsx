@@ -36,7 +36,7 @@ export function Mark({ s, size = 18 }: { s: State; size?: number }) {
   return (
     <svg className="mark" width={size} height={size} style={{ width: size, height: size }} viewBox="0 0 18 18" role="img" aria-label={STATE_LABEL[s]}>
       {s === "approved" ? (
-        <><circle cx="9" cy="9" r="8" fill={col} /><path d="M5.6 9.2 8 11.5l4.4-4.8" fill="none" stroke="#fff" strokeWidth="1.8" /></>
+        <><circle cx="9" cy="9" r="8" fill={col} /><path d="M5.6 9.2 8 11.5l4.4-4.8" fill="none" stroke="#0d1117" strokeWidth="1.8" /></>
       ) : (
         <>
           <circle cx="9" cy="9" r="7" fill="none" stroke={col} strokeWidth={s === "pending" ? 1.4 : 1.8} />

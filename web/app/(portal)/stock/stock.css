@@ -1,18 +1,18 @@
 /* Stock inside the unified app: the old app's look, which already used the portal's swatch style. */
 .stock {
-  --desk: #eef0ec;  --paper: #ffffff;  --soft: #f5f6f3;
-  --ink: #1d2024;   --ink-2: #555a62;  --ink-3: #62676f;
-  --rule: #e2e4df;  --rule-2: #cdd0ca;
-  --k: #24272b;
-  --o: #ef6c1f;  --o-text: #ad4a0e;           /* Stock's ink; the text-safe version for the rare word that needs it */
-  --prev: #b4b8b1;                            /* last year in charts: unprinted stock, not an ink */
+  --desk: #0d1117;  --paper: #171e29;  --soft: #1e2735;
+  --ink: #eef2f8;   --ink-2: #c9d2e0;  --ink-3: #a7b2c3;
+  --rule: #2a3445;  --rule-2: #404c62;
+  --k: #8b96a8;
+  --o: #ef7f3c;  --o-text: #ffa770;           /* Stock's ink; the text-safe version for the rare word that needs it */
+  --prev: #566175;                            /* last year in charts: unprinted stock, not an ink */
   /* reorder statuses, most urgent first */
-  --st-now: #c8423f; --st-soon: #e8be3e; --st-ok: #4ca680; --st-over: #3d8dc6; --st-occ: #a5a9b0; --st-none: #d6d8d2;
-  --bad: #b3343a;  --bad-soft: #fbeceb;  --ok: #2a7a50;  --warn: #8a6608;  --warn-soft: #fcf4dd;
+  --st-now: #c8423f; --st-soon: #e8be3e; --st-ok: #4ca680; --st-over: #3d8dc6; --st-occ: #a5a9b0; --st-none: #3b4558;
+  --bad: #ff8086;  --bad-soft: #3d1f26;  --ok: #5fd097;  --warn: #fbbf24;  --warn-soft: #3a2f12;
   --r: 4px;  --r-lg: 6px;
   --ease: cubic-bezier(.16, 1, .3, 1);
-  --lift: 0 1px 2px rgba(29, 32, 36, .06), 0 12px 32px -12px rgba(29, 32, 36, .22);
-  color-scheme: light;
+  --lift: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 34px -12px rgba(0, 0, 0, .7);
+  color-scheme: dark;
 
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
@@ -32,12 +32,12 @@ input, select { font: inherit; font-size: 14px; color: var(--ink); height: 40px;
 select { padding-right: 8px; }
 input::placeholder { color: var(--ink-3); }
 input:hover, select:hover { border-color: var(--ink-3); }
-input:focus, select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(29, 32, 36, .1); }
+input:focus, select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(79, 140, 255, .3); }
 input[type="file"] { height: auto; padding: 8px; font-size: 13.5px; }
 button, .button { font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 16px; border-radius: var(--r); cursor: pointer;
-  background: var(--ink); color: #fff; border: 1px solid var(--ink); display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  background: var(--ink); color: #0d1117; border: 1px solid var(--ink); display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
   transition: background .15s, transform .15s var(--ease); white-space: nowrap; }
-button:hover, .button:hover { background: #000; }
+button:hover, .button:hover { background: #ffffff; }
 button:active, .button:active { transform: translateY(1px); }
 button:disabled { opacity: .5; cursor: progress; }
 button.secondary, .button.secondary { background: var(--paper); color: var(--ink); border-color: var(--rule-2); }
@@ -155,7 +155,7 @@ td.zero { color: var(--ink-3); }
 }
 
 /* ---------- PFI import: review a supplier's proforma invoice before it reaches the pipeline ---------- */
-.ok-notice { background: #e7f3ec; color: var(--ok); }
+.ok-notice { background: #17342a; color: var(--ok); }
 .pfi-drafts { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .pfi-drafts ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .pfi-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-self: center; color: var(--ink-3); }
@@ -175,7 +175,7 @@ td.zero { color: var(--ink-3); }
 .pfi-factor { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--ink-2); }
 .pfi-factor input { width: 110px; }
 .pfi-how { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
-.pfi-how.ok { background: #e7f3ec; color: var(--ok); }
+.pfi-how.ok { background: #17342a; color: var(--ok); }
 .pfi-how.warn { background: var(--warn-soft); color: var(--warn); }
 .pfi-how.bad { background: var(--bad-soft); color: var(--bad); }
 .pfi-suggest { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: -4px; }
@@ -202,7 +202,7 @@ td.zero { color: var(--ink-3); }
 .pfi-per { font-weight: 400; }
 textarea { font: inherit; font-size: 14px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--rule-2); border-radius: var(--r);
   background: var(--paper); width: 100%; resize: vertical; font-variant-numeric: tabular-nums; }
-textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(29, 32, 36, .1); }
+textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(79, 140, 255, .3); }
 .pfi-paste { margin-top: 14px; }
 .pfi-paste summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 4px 0; }
 .pfi-paste form { margin-top: 12px; }
