@@ -1,3 +1,4 @@
+import { Card, HBars } from "@/components/dash";
 import FilterBar from "@/components/stock/FilterBar";
 import { requirePage } from "@/lib/stock/session";
 import { groupBy } from "@/lib/stock/grouping";
@@ -60,6 +61,16 @@ export default async function ReorderPage({ searchParams }: PageProps<"/stock/re
           { value: "all", label: "All" },
         ] }]}
       />
+      {rows.some((p) => p.plan.suggestedQty > 0) && (
+        <div className="d-cards">
+          <Card title="Stock against suggested order, most urgent first" wide>
+            <HBars rows={rows.filter((p) => p.plan.suggestedQty > 0).slice(0, 8).map((p) => ({
+              label: p.product_name, value: Math.max(0, p.stock), extra: p.plan.suggestedQty, text: `${qty(p.stock)} in stock, order ${qty(p.plan.suggestedQty)}`,
+            }))} />
+            <p className="d-legend"><span><i style={{ background: "var(--series)" }} />In stock</span><span><i style={{ background: "var(--series-2)" }} />Suggested order</span></p>
+          </Card>
+        </div>
+      )}
       {rows.length === 0 ? <div className="table-wrap empty">No products match these filters.</div> : (
         <div className="table-wrap">
           <table>

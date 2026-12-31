@@ -1,13 +1,13 @@
 /* Tasks, carried over from the old Tasks app. App ink: magenta. Everything is scoped to .tasks. */
 .tasks {
-  --desk: #eef0ec;  --paper: #ffffff;  --soft: #f5f6f3;
-  --ink: #1d2024;   --ink-2: #555a62;  --ink-3: #62676f;
-  --rule: #e2e4df;  --rule-2: #cdd0ca;
-  --m: #c8237a;  --m-text: #a3165f;  --m-tint: #fbe9f2;  --g: #7b808a;
-  --bad: #b3343a;  --bad-soft: #fbeceb;  --warn: #8a6608;  --amber: #e8be3e;  --warn-soft: #fcf4dd;  --ok: #2a7a50;  --ok-soft: #e8f4ed;
+  
+  
+  
+  --m-tint: var(--accent-soft); 
+  --amber: var(--st-soon);  
   --r: 4px;  --r-lg: 6px;
   --ease: cubic-bezier(.16, 1, .3, 1);
-  --lift: 0 1px 2px rgba(29, 32, 36, .06), 0 12px 32px -12px rgba(29, 32, 36, .22);
+  
   color-scheme: light;
   min-width: 0; max-width: 1280px;
 
@@ -34,24 +34,24 @@
   input, select { height: 40px; }
   textarea { padding: 9px 12px; width: 100%; resize: vertical; line-height: 1.45; }
   input:hover, select:hover, textarea:hover { border-color: var(--ink-3); }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(29, 32, 36, .1); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   [aria-invalid="true"] { border-color: var(--bad); }
   input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: var(--m-text); }
   .btn { font: inherit; font-size: 14.5px; font-weight: 600; height: 40px; padding: 0 16px; border-radius: var(--r); cursor: pointer; white-space: nowrap; text-decoration: none;
-    background: var(--ink); color: #fff; border: 1px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--ink); color: var(--paper); border: 1px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     transition: background .15s, transform .15s var(--ease); }
-  .btn:hover { background: #000; }
+  .btn:hover { background: var(--ink-2); }
   .btn:active { transform: translateY(1px); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn svg { width: 16px; height: 16px; }
   .btn.sm { height: 32px; padding: 0 10px; font-size: 13.5px; }
   .btn.primary { background: var(--m); border-color: var(--m); }
-  .btn.primary:hover { background: #ad1c69; }
+  .btn.primary:hover { filter: brightness(.9); }
   .btn.approve { background: var(--ok); border-color: var(--ok); }
-  .btn.approve:hover { background: #216443; }
+  .btn.approve:hover { filter: brightness(.9); }
   .btn.quiet { background: var(--paper); color: var(--ink); border-color: var(--rule-2); }
   .btn.quiet:hover { background: var(--soft); border-color: var(--ink-3); }
-  .btn.danger-quiet { background: var(--paper); color: var(--bad); border-color: #e7b9bc; }
+  .btn.danger-quiet { background: var(--paper); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
   .btn.danger-quiet:hover { background: var(--bad-soft); }
   .btn.icon-only { width: 32px; padding: 0; }
   .btn.quiet.icon-only { width: 40px; }
@@ -70,7 +70,7 @@
   .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: var(--soft); box-shadow: inset 0 -2px 0 var(--ink); }
   .search { position: relative; width: min(320px, 100%); height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; background: var(--paper);
     border: 1px solid var(--rule-2); border-radius: var(--r); color: var(--ink-3); }
-  .search:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(29, 32, 36, .1); }
+  .search:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .search input { flex: 1; min-width: 0; border: 0; height: 38px; padding: 0; background: transparent; }
   .search input:focus { box-shadow: none; }
   kbd { font: 600 12px/1 "Hanken Grotesk", sans-serif; color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 3px; padding: 3px 6px; }
@@ -151,9 +151,9 @@
   .prow .cell:last-child { border-right: 0; }
   .cell:hover { background: var(--soft); }
   .cell.blank { background: var(--soft); cursor: default; }
-  .cell.sat { background: #fbf6f6; }
+  .cell.sat { background: var(--bad-soft); }
   .cell.sat .cd b { color: var(--bad); }
-  .cell.today .cd b { background: var(--m); color: #fff; border-radius: 3px; padding: 0 5px; }
+  .cell.today .cd b { background: var(--m); color: var(--paper); border-radius: 3px; padding: 0 5px; }
   .cell.selected { box-shadow: inset 0 0 0 2px var(--ink); }
   .cd { display: flex; justify-content: space-between; align-items: baseline; }
   .cd b { font-size: 17px; font-weight: 600; }
@@ -212,16 +212,16 @@
   .dblock small { font-size: 11px; }
 
   /* ---------- panel and toast ---------- */
-  .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(29, 32, 36, .18); animation: tasks-fade .2s var(--ease); }
+  .scrim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--ink) 18%, transparent); animation: tasks-fade .2s var(--ease); }
   .panel { position: fixed; z-index: 50; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--paper); box-shadow: var(--lift); display: flex; flex-direction: column; animation: tasks-slide .32s var(--ease); }
   .panel-head { display: flex; align-items: center; gap: 12px; padding: 0 14px 0 22px; min-height: 64px; border-top: 6px solid var(--m); border-bottom: 1px solid var(--rule); }
   .panel-head h2 { flex: 1; font-size: 19px; }
   .panel-body { flex: 1; overflow: auto; padding: 18px 22px 28px; display: grid; gap: 14px; align-content: start; }
   .stack { display: grid; gap: 14px; }
   .count-line { font-size: 14px; color: var(--ink-2); }
-  .toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; background: var(--ink); color: #fff;
+  .toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; background: var(--ink); color: var(--paper);
     padding: 10px 10px 10px 16px; border-radius: var(--r-lg); box-shadow: var(--lift); font-size: 14.5px; animation: tasks-rise .3s var(--ease); max-width: calc(100vw - 32px); }
-  .toast button { font: inherit; font-weight: 600; color: #fff; background: rgba(255, 255, 255, .12); border: 0; border-radius: var(--r); padding: 6px 12px; cursor: pointer; }
+  .toast button { font: inherit; font-weight: 600; color: var(--paper); background: rgba(255, 255, 255, .12); border: 0; border-radius: var(--r); padding: 6px 12px; cursor: pointer; }
   .toast button:hover { background: rgba(255, 255, 255, .22); }
 
   /* ---------- the views strip, in place of the old side rail ---------- */

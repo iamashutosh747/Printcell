@@ -6,11 +6,21 @@ import type { AppKey } from "@/lib/apps";
 import { APPS } from "@/lib/apps";
 import { useChipStatus } from "./portal/chip-status";
 
+const ICONS: Record<string, string> = {
+  "/": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  "/tasks": "M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2",
+  "/csrc": "M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17v3h3l5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.8-.7-.7-2.8z",
+  "/dpr": "M3 7h18v10H3zM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
+  "/coverage": "M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z",
+  "/stock": "M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10",
+  "/tbo": "M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z",
+};
+
 export function Nav({ keys }: { keys: AppKey[] }) {
   const path = usePathname();
   const status = useChipStatus();
   const items = [
-    { href: "/", name: "Today", ink: "var(--k)", status: { text: "Home", late: undefined } },
+    { href: "/", name: "Overview", ink: "var(--k)", status: undefined },
     ...APPS.filter((a) => keys.includes(a.key)).map((a) => ({ href: `/${a.key}`, name: a.name, ink: a.ink, status: status[a.key] })),
   ];
   return (
@@ -18,7 +28,7 @@ export function Nav({ keys }: { keys: AppKey[] }) {
       {items.map((item) => (
         <Link key={item.href} href={item.href} className="chip" aria-current={(item.href === "/" ? path === "/" : path === item.href || path.startsWith(item.href + "/")) ? "page" : undefined}
           style={{ "--i": item.ink } as React.CSSProperties}>
-          <i />
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.href]} /></svg>
           <span>
             <b>{item.name}</b>
             {item.status && <small>{item.status.text}{item.status.late && <> · <span className="late">{item.status.late}</span></>}</small>}

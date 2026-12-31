@@ -1,9 +1,9 @@
 /* DPR inside the unified app: the old app's layout, in the portal's ink-swatch colours. */
 .dpr {
-  --card: var(--paper);  --soft-2: #eceee9;  --line: var(--rule);  --line-2: var(--rule-2);
-  --text: var(--ink);  --text-2: var(--ink-2);  --muted: var(--ink-3);  --faint: #8b9099;
-  --brand: var(--ink);  --brand-600: #000;  --brand-tint: #eceee9;  --brand-text: var(--ink);  --ring: rgba(29, 32, 36, .12);
-  --ok-text: var(--ok);  --bad-text: var(--bad);  --warn: #d98a17;  --warn-text: #8a5a00;
+  --card: var(--paper);  --soft-2: var(--soft);  --line: var(--rule);  --line-2: var(--rule-2);
+  --text: var(--ink);  --text-2: var(--ink-2);  --muted: var(--ink-3);  --faint: var(--ink-3); 
+  --brand: var(--accent);  --brand-600: var(--accent);  --brand-tint: var(--accent-soft); --brand-text: var(--accent);  --ring: color-mix(in srgb, var(--accent) 22%, transparent); 
+  --ok-text: var(--ok);  --bad-text: var(--bad);  --warn-text: var(--warn); 
   --tip: var(--ink);  --shadow-xs: none;  --shadow-lg: var(--lift);
   --r-card: var(--r-lg);  --r-ctl: var(--r);  --r-sm: var(--r);
   color: var(--text);
@@ -13,10 +13,10 @@ label { display: block; font-size: 14px; font-weight: 500; color: var(--text-2);
 input, select { font: inherit; color: var(--text); height: 40px; padding: 0 14px; background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-ctl); max-width: 100%; box-shadow: var(--shadow-xs); }
 input::placeholder { color: var(--faint); }
 input:hover, select:hover { border-color: var(--faint); }
-input:focus, select:focus { outline: none; border-color: #9cb9ff; box-shadow: 0 0 0 4px var(--ring); }
+input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
 input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--brand); cursor: pointer; box-shadow: none; }
 .btn { font: inherit; font-weight: 500; height: 40px; padding: 0 18px; border-radius: var(--r-ctl); cursor: pointer; white-space: nowrap; text-decoration: none;
-  background: var(--brand); color: #fff; border: 1px solid var(--brand); display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: var(--shadow-xs);
+  background: var(--brand); color: var(--paper); border: 1px solid var(--brand); display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: var(--shadow-xs);
   transition: background .15s, border-color .15s; }
 .btn:hover { background: var(--brand-600); border-color: var(--brand-600); }
 .btn:disabled { opacity: .5; cursor: progress; }
@@ -32,10 +32,10 @@ input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; accen
 .msg { font-size: 14px; color: var(--text-2); }
 .msg:empty { display: none; }
 .msg.error { color: var(--bad-text); }
-kbd { font: 500 12px/1 var(--font-hanken), sans-serif; color: var(--muted); background: var(--soft-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+kbd { font: 500 12px/1 var(--font-body), sans-serif; color: var(--muted); background: var(--soft-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 .search { position: relative; width: min(340px, 100%); height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px;
   background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-ctl); color: var(--faint); box-shadow: var(--shadow-xs); }
-.search:focus-within { border-color: #9cb9ff; box-shadow: 0 0 0 4px var(--ring); }
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
 .search svg.ic { width: 18px; height: 18px; }
 .search input { flex: 1; min-width: 0; border: 0; height: 38px; padding: 0; background: transparent; box-shadow: none; }
 .search input:focus { box-shadow: none; }
@@ -173,8 +173,8 @@ tr.dim td { color: var(--muted); }
 .pick-st label i { width: 10px; height: 10px; border-radius: 50%; background: var(--s); box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .12); }
 .panel .actions { display: flex; gap: 10px; }
 .toast { position: fixed; z-index: 90; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px;
-  background: var(--tip); color: #fff; padding: 10px 10px 10px 18px; border-radius: 12px; box-shadow: var(--shadow-lg); font-size: 14px; animation: dpr-rise .25s var(--ease); max-width: calc(100vw - 32px); }
-.toast button { font: inherit; font-weight: 500; color: #fff; background: rgba(255, 255, 255, .14); border: 0; border-radius: var(--r-sm); padding: 6px 12px; cursor: pointer; }
+  background: var(--tip); color: var(--paper); padding: 10px 10px 10px 18px; border-radius: 12px; box-shadow: var(--shadow-lg); font-size: 14px; animation: dpr-rise .25s var(--ease); max-width: calc(100vw - 32px); }
+.toast button { font: inherit; font-weight: 500; color: var(--paper); background: rgba(255, 255, 255, .14); border: 0; border-radius: var(--r-sm); padding: 6px 12px; cursor: pointer; }
 .toast button:hover { background: rgba(255, 255, 255, .24); }
 
 @media (max-width: 1400px) { .deck { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
