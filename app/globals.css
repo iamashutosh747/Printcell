@@ -269,3 +269,5 @@ button.d-hbar:hover { background: var(--soft); }
 .topbar .theme-toggle { border: 1px solid var(--rule-2); background: var(--paper); color: var(--ink); }
 .topbar .theme-toggle:hover { background: var(--soft); }
 @media (max-width: 760px) { .rail-end { order: 1; } .rail .chips { order: 3; } }
+.signin-theme { position: fixed; top: 12px; right: 12px; }
+.signin-theme .theme-toggle { border: 1px solid var(--rule-2); background: var(--paper); color: var(--ink); height: 40px; }

@@ -7,7 +7,7 @@ import { daysBetween, expectedVisits, todayIso } from "@/lib/csrc/rules";
 import { useCsrc } from "./context";
 import { IconCheck, useLoad } from "./ui";
 
-const INK = { SCH: "#0093c9", OC: "#555a62" };
+const INK = { SCH: "#0093c9", OC: "var(--ink-3)" };
 type Tip = { x: number; y: number; lines: string[] } | null;
 
 export function Dashboard() {

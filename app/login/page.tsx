@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SignInForm } from "./form";
 
 const PROBLEMS: Record<string, string> = {
@@ -9,6 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { problem } = await searchParams;
   return (
     <main className="signin">
+      <div className="signin-theme"><ThemeToggle /></div>
       <SignInForm problem={(problem && PROBLEMS[problem]) || ""} />
     </main>
   );
