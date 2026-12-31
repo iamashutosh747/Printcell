@@ -14,10 +14,12 @@ type User = {
   csrc_user_id: string | null; task_user_id: string | null; coverage_user: string | null; coverage_access: boolean;
   dpr_role: "full" | "pdc" | "agent" | null; dpr_agent_name: string | null; dpr_can_export: boolean;
   stock_role: "stock" | "view" | "full" | null; tbo_role: string | null;
+  staff_type: "management" | "sales" | "engineer" | null;
 };
 type Roster = { users: User[]; task_accounts: Account[]; csrc_accounts: Account[]; coverage_accounts: { username: string; active: boolean }[]; dpr_agents: string[] };
 
 const DPR_LABEL = { full: "Full report", pdc: "PDC cheques only", agent: "Agent" };
+const TYPE_LABEL = { management: "Management", sales: "Sales", engineer: "Engineer" };
 const STOCK_LABEL = { stock: "stock and reorder only", view: "all reports, view only", full: "full access" };
 
 async function callAdmin<T>(body: Record<string, unknown>): Promise<T> {
@@ -55,7 +57,7 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
   const [f, setF] = useState(() => ({
     full_name: u?.full_name ?? "", username: u?.username ?? "", password: "", active: u ? u.active : true, is_admin: u?.is_admin ?? false,
     task_user_id: u?.task_user_id ?? "", csrc_user_id: u?.csrc_user_id ?? "", coverage: u?.coverage_access ? "yes" : "",
-    stock_role: u?.stock_role ?? "", tbo_role: u?.tbo_role ?? "", dpr_role: u?.dpr_role ?? "", dpr_agent_name: u?.dpr_agent_name ?? "", dpr_can_export: !!u?.dpr_can_export,
+    staff_type: u?.staff_type ?? "", stock_role: u?.stock_role ?? "", tbo_role: u?.tbo_role ?? "", dpr_role: u?.dpr_role ?? "", dpr_agent_name: u?.dpr_agent_name ?? "", dpr_can_export: !!u?.dpr_can_export,
   }));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,6 +75,7 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
     try {
       const { user } = await callAdmin<{ user: { full_name: string; password_set: boolean } }>({ action: "save", user: {
         id: u?.id, full_name, username, password: f.password || undefined, active: f.active, is_admin: f.is_admin,
+        staff_type: f.staff_type || null,
         csrc_user_id: f.csrc_user_id || null, task_user_id: f.task_user_id || null, coverage_access: f.coverage === "yes",
         stock_role: f.stock_role || null, tbo_role: f.tbo_role || null,
         dpr_role: f.dpr_role || null, dpr_agent_name: f.dpr_agent_name || null, dpr_can_export: f.dpr_can_export,
@@ -111,6 +114,8 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
         <div><label htmlFor="e-pass">{u ? "New password" : "Password"}</label>
           <input id="e-pass" type="password" autoComplete="new-password" maxLength={72} value={f.password} onChange={(e) => set({ password: e.target.value })} />
           <p className="hint">{u ? (u.password_set ? "Leave blank to keep their current password." : "They can't sign in until you set one.") : "At least 8 characters. Leave blank to set it later."}</p></div>
+        <div>{select("e-type", "Staff type", "staff_type", opts([["", "Not set"], ...Object.entries(TYPE_LABEL)]))}
+          <p className="hint">Recorded for access rules still to come. It doesn’t change what they can open yet.</p></div>
         <div className="checks">
           <label className="check"><input type="checkbox" checked={f.active} disabled={self} onChange={(e) => set({ active: e.target.checked })} /> Can sign in</label>
           <label className="check"><input type="checkbox" checked={f.is_admin} disabled={self} onChange={(e) => set({ is_admin: e.target.checked })} /> Portal admin (manages people)</label>
@@ -179,7 +184,7 @@ export function People({ myId }: { myId: string }) {
               <tbody>
                 {rows.map((u) => (
                   <tr key={u.id} className="pick" tabIndex={0} onClick={() => edit(u)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); edit(u); } }}>
-                    <td><strong>{u.full_name}</strong>{u.is_admin ? " · Admin" : ""}<span className="sub">{u.username}</span></td>
+                    <td><strong>{u.full_name}</strong>{u.is_admin ? " · Admin" : ""}<span className="sub">{u.username}{u.staff_type ? ` · ${TYPE_LABEL[u.staff_type]}` : ""}</span></td>
                     <td><Access u={u} roster={roster} /></td>
                     <td className="hide-sm">{u.last_sign_in ? when(u.last_sign_in) : <span className="muted">Never</span>}</td>
                     <td>{!u.active ? <span className="state">Can’t sign in</span> : !u.password_set ? <span className="state warn">Needs a password</span> : <span className="state on">Active</span>}</td>

@@ -7,6 +7,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const EMAIL_DOMAIN = "printcell.internal";
 const USERNAME = /^[a-z0-9._-]{2,32}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STAFF_TYPES = ["management", "sales", "engineer"];
 const DPR_ROLES = ["full", "pdc", "agent"];
 const STOCK_ROLES = ["stock", "view", "full"];
 const TBO_ROLES = ["viewer", "editor", "admin"];
@@ -98,8 +99,12 @@ function clean(u: Record<string, unknown>) {
   if (dpr_role === "agent" && !dpr_agent_name) throw new UserError("Pick which agent's customers this person sees in DPR.");
   const stock_role = u.stock_role ? String(u.stock_role) : null;
   if (stock_role && !STOCK_ROLES.includes(stock_role)) throw new UserError("Pick a Stock access level from the list.");
+  const staff_type = u.staff_type ? String(u.staff_type) : null;
+  if (staff_type && !STAFF_TYPES.includes(staff_type)) throw new UserError("Pick a staff type from the list.");
   return {
     username, full_name,
+    // Only touched when the caller sends it, so an older admin screen can't clear it.
+    ...("staff_type" in u ? { staff_type } : {}),
     is_admin: u.is_admin === true,
     active: u.active !== false,
     csrc_user_id: null as string | null,
