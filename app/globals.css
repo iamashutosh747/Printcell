@@ -250,11 +250,6 @@ button.d-hbar:hover { background: var(--soft); }
 .rail .chip .n { font-size: 12px; background: rgba(255, 255, 255, .11); color: #fff; border-radius: 4px; padding: 0 6px; }
 .kpi b, .d-kpi b { font-size: 26px; }
 .d-kpi { padding: 14px 16px; }
-@media (min-width: 1280px) {
-  .d-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .d-card.main-card { grid-column: span 2; }
-}
-@media (max-width: 1279px) { .d-card.main-card { grid-column: 1 / -1; } }
 @media (max-width: 760px) {
   .rail .who { display: none; }
   .rail .brand { width: auto; flex: 1; }
@@ -279,3 +274,13 @@ button.d-hbar:hover { background: var(--soft); }
 .d-cols b { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .d-cols i { width: 60%; background: var(--series); border-radius: 4px 4px 0 0; }
 .d-note { margin: 0; padding: 4px 16px 12px; font-size: 12.5px; color: var(--ink-3); }
+
+/* ---------- figures as one strip; Overview packed in two columns, so no holes ---------- */
+.d-kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--r-lg); overflow: hidden; }
+.d-kpi { flex: 1 1 150px; border: 0; border-radius: 0; }
+a.d-kpi:hover { background: var(--soft); }
+.d-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.home .areas.d-flow { display: block; columns: 1; column-gap: 12px; }
+.d-flow > * { break-inside: avoid; margin-bottom: 12px; }
+@media (min-width: 1000px) { .home .areas.d-flow { columns: 2; } }
+@media (max-width: 760px) { .d-kpi { flex-basis: calc(50% - 1px); } }
