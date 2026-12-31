@@ -19,11 +19,12 @@ export const companyText = (c: CompanyFilter) => (c === "all" ? "Print Cell and 
 
 export type Cheque = {
   company?: Company;
+  class_name?: string | null; // Biz Print only; Print Cell records no class
   gl_code: string; v_number: string; cheque_no: string | null; cheque_date: string; age: number | null; amount: number;
   customer_name: string | null; agent_name: string | null; sent: boolean;
 };
 export type SentCheque = {
-  company?: Company; gl_code?: string;
+  company?: Company; gl_code?: string; class_name?: string | null;
   v_number: string; sent_date: string; customer_name: string | null; cheque_no: string | null; cheque_date: string;
   amount: number; agent_name: string | null;
 };

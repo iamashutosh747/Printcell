@@ -34,6 +34,7 @@ export function Sent({ today, company, onCompany }: { today: string; company: Co
 
   const rows = (loaded ?? []).filter((r) => agentMatch(r, agent) && matchesTerms([r.customer_name, r.cheque_no, r.v_number], q));
   const total = sum(rows);
+  const showClass = company !== "pc";
   const ranges = [["Today", today, today], ["Yesterday", addDays(today, -1), addDays(today, -1)], ["Last 7 days", addDays(today, -6), today]] as const;
 
   async function exportExcel() {
@@ -69,17 +70,18 @@ export function Sent({ today, company, onCompany }: { today: string; company: Co
         <div className="tbl-wrap">
           {!loaded ? <p className="empty">Loading…</p> : !rows.length ? <p className="empty">No cheques were sent on these dates.</p> : (
             <table>
-              <thead><tr><th>Sent on</th><th>Customer</th><th className="d-only">Cheque no.</th><th>Cheque date</th><th className="num">Amount</th></tr></thead>
+              <thead><tr><th>Sent on</th><th>Customer</th>{showClass && <th className="d-only">Class</th>}<th className="d-only">Cheque no.</th><th>Cheque date</th><th className="num">Amount</th></tr></thead>
               <tbody>{rows.map((r, i) => (
                 <tr key={i}>
                   <td>{fmtDate(r.sent_date, true)}</td>
-                  <td className="cust"><span>{r.customer_name || "–"}</span><small>{[company === "all" && r.company ? COMPANY[r.company] : "", r.agent_name].filter(Boolean).join(" · ")}</small><small className="m-only">{r.cheque_no || r.v_number || ""}</small></td>
+                  <td className="cust"><span>{r.customer_name || "–"}</span><small>{[company === "all" && r.company ? COMPANY[r.company] : "", r.agent_name].filter(Boolean).join(" · ")}</small><small className="m-only">{[r.class_name, r.cheque_no || r.v_number].filter(Boolean).join(" · ")}</small></td>
+                  {showClass && <td className="d-only">{r.class_name || "–"}</td>}
                   <td className="d-only">{r.cheque_no || r.v_number || "–"}</td>
                   <td>{fmtDate(r.cheque_date, true)}</td>
                   <Money n={r.amount} />
                 </tr>
               ))}</tbody>
-              <tfoot><tr><td /><td>Total ({rows.length})</td><td className="d-only" /><td /><Money n={total} /></tr></tfoot>
+              <tfoot><tr><td /><td>Total ({rows.length})</td>{showClass && <td className="d-only" />}<td className="d-only" /><td /><Money n={total} /></tr></tfoot>
             </table>
           )}
         </div>
