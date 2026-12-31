@@ -6,7 +6,7 @@ const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" })
 const mukta = Mukta({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600"], variable: "--font-mukta" });
 
 export const metadata: Metadata = { title: "Print Cell", robots: { index: false, follow: false } };
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#0d1117" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

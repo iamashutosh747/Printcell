@@ -12,6 +12,7 @@ import { setChipStatus, type ChipText } from "./chip-status";
 import { callPanel, chequePanel, costCentrePanel, customerPanel, statusPanel, STATUSES, STOCK_INK, stockPanel, watchPanel, type Open } from "./drilldown";
 import { Panel, Toast, usePanel, useToast } from "./panel";
 import { Search, type Entry } from "./search";
+import { Tiles, type Tile } from "./tiles";
 
 const LIST_CAP = 40; // rows rendered per list before fitting; the rest only count towards "more"
 const AD_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -25,7 +26,7 @@ const MORE_TEXT: Record<string, (n: number) => string> = {
 // On computer screens the page fits one window: rows that don't fit are hidden and counted in the "more" line.
 // Only attributes React never sets are touched here.
 function fitLists(root: HTMLElement) {
-  const fits = matchMedia("(min-width: 1000px) and (min-height: 600px)").matches;
+  const fits = matchMedia("(min-width: 1000px)").matches;
   for (const area of root.querySelectorAll<HTMLElement>(".area[data-app]")) {
     const body = area.querySelector<HTMLElement>(".area-body")!, more = body.querySelector<HTMLElement>(".more");
     const items = [...body.querySelectorAll<HTMLElement>(".fit")];
@@ -48,27 +49,12 @@ function fitLists(root: HTMLElement) {
   }
 }
 
-// Grid placement: the first area runs the full height on the left; DPR's swatch deck leads on the right.
-function layout(keys: AppKey[], deckFirst: boolean) {
-  const a = keys.includes("tasks") ? "tasks" : keys.includes("csrc") ? "csrc" : keys[0];
-  const rest = keys.filter((k) => k !== a).sort((x, y) => (x === "dpr" ? -1 : y === "dpr" ? 1 : 0));
-  const placed = [a, ...rest];
-  const deckTop = rest[0] === "dpr" && deckFirst;
-  const two = deckTop ? "auto minmax(0,1fr)" : "minmax(0,1fr) minmax(0,1fr)";
-  let cols = "minmax(0,1fr)", rows = "minmax(0,1fr)", areas = '"a"';
-  if (placed.length === 2) { cols = "minmax(0,1fr) minmax(0,1.5fr)"; areas = '"a b"'; }
-  if (placed.length === 3) { cols = "minmax(0,1fr) minmax(0,1.5fr)"; areas = '"a b" "a c"'; rows = two; }
-  if (placed.length === 4) { cols = "minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr)"; areas = '"a b b" "a c d"'; rows = two; }
-  if (placed.length === 5) { cols = "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)"; areas = '"a b b b" "a c d e"'; rows = two; }
-  return { placed, style: { "--cols": cols, "--rows": rows, "--areas": areas } as React.CSSProperties };
-}
-
 const appOf = (k: AppKey) => APPS.find((a) => a.key === k)!;
 
-function Area({ k, title, sum, foot, error, children, ga }: { k: AppKey; title: string; sum: React.ReactNode; foot?: React.ReactNode; error?: string; children: React.ReactNode; ga?: string }) {
+function Area({ k, title, sum, foot, error, children }: { k: AppKey; title: string; sum: React.ReactNode; foot?: React.ReactNode; error?: string; children: React.ReactNode }) {
   const app = appOf(k);
   return (
-    <section className="area" data-app={k} style={{ "--i": app.ink, "--ga": ga } as React.CSSProperties} aria-labelledby={`h-${k}`}>
+    <section className="area" data-app={k} style={{ "--i": app.ink } as React.CSSProperties} aria-labelledby={`h-${k}`}>
       <div className="area-head">
         <h2 id={`h-${k}`}>{title}</h2><span className="sum">{sum}</span>
         <Link className="link open" href={`/${k}`}>Open {app.name}</Link>
@@ -113,6 +99,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const [home, setHome] = useState<Home | null>(null);
   const [failed, setFailed] = useState(false);
   const [stock, setStock] = useState<StockState>({ loading: true });
+  const [tbo, setTbo] = useState<Tile>();
   const [sent, setSent] = useState<Set<string>>(new Set()); // ticked on this screen
   const [saving, setSaving] = useState("");
   const [taskError, setTaskError] = useState("");
@@ -139,6 +126,19 @@ export function Today({ apps }: { apps: AppKey[] }) {
       setStock(res.ok ? out : { error: out.error || `Stock couldn't load (${res.status}).` });
     } catch { setStock({ error: "Can't reach Stock. Check your connection and try again." }); }
   }, []);
+
+  // Digital TBO's figure is worked out the same way as on its own Overview page.
+  const hasTbo = apps.includes("tbo");
+  useEffect(() => {
+    if (!hasTbo) return;
+    (async () => {
+      const [{ loadDataset }, { compute, statusOf }] = await Promise.all([import("@/lib/tbo/data"), import("@/lib/tbo/forecast")]);
+      const r = compute(await loadDataset(supabaseBrowser()), "blend", 12);
+      const order = r.items.filter((i) => i.rec.total > 0);
+      const now = order.filter((i) => statusOf(i, r.cfg.Lair) === "now").length;
+      setTbo({ figure: String(order.length), label: order.length === 1 ? "item to order" : "items to order", warn: now ? `${now} to order now` : undefined });
+    })().catch(() => setTbo({ figure: "–", label: "Couldn’t load", warn: "Open Digital TBO to check" }));
+  }, [hasTbo]);
 
   useEffect(() => {
     if (!apps.length) return;
@@ -193,8 +193,28 @@ export function Today({ apps }: { apps: AppKey[] }) {
   }, [home, tasks, calls, cov, stock, openN, lateN, redStatus]);
 
   const keys = apps.filter((k) => k === "stock" || (home && (home as unknown as Record<string, unknown>)[k]));
-  const { placed, style } = layout(keys.length ? keys : ["tasks"], !!home?.dpr?.statuses);
-  const ga = (k: AppKey) => "abcde"[placed.indexOf(k)];
+
+  const tiles: Partial<Record<AppKey, Tile>> = {};
+  if (tbo) tiles.tbo = tbo;
+  if (tasks) tiles.tasks = { figure: String(openN), label: openN === 1 ? "task to do" : "tasks to do",
+    warn: lateN ? `${lateN} late` : home?.tasks?.to_review ? `${home.tasks.to_review} for you to review` : undefined };
+  if (calls && home?.csrc) tiles.csrc = { figure: String(calls.filter((x) => x.status !== "completed").length), label: "calls left today",
+    warn: home.csrc.overdue_calls ? `${plural(home.csrc.overdue_calls, "earlier call", "earlier calls")} still open` : undefined };
+  if (home?.dpr) {
+    const d = home.dpr, late = d.cheques?.overdue ?? 0;
+    const warn = late ? `${plural(late, "cheque", "cheques")} overdue` : redStatus ? `${plural(redStatus, "customer", "customers")} past terms` : undefined;
+    tiles.dpr = d.statuses
+      ? { figure: `Rs ${short(d.statuses.reduce((s, r) => s + Number(r.due), 0))}`, label: `due from ${plural(d.statuses.reduce((s, r) => s + r.n, 0), "customer", "customers")}`, warn }
+      : { figure: String(d.cheques?.today ?? 0), label: "cheques due today", warn };
+  }
+  if (cov) tiles.coverage = { figure: String(cov.red.length), label: cov.red.length === 1 ? "customer over-supplied" : "customers over-supplied",
+    warn: cov.red.length ? `Most over: ${cov.red[0].name}` : undefined };
+  if ("counts" in stock) {
+    const now = stock.counts["Order now"] || 0, all = now + (stock.counts["Order soon"] || 0);
+    tiles.stock = { figure: String(all), label: all === 1 ? "product to order" : "products to order", warn: now ? `${now} to order now` : undefined };
+  } else if ("error" in stock) tiles.stock = { figure: "–", label: "Couldn’t load", warn: stock.error };
+  // A section with nothing on this screen (no linked account, say) still gets its tile.
+  if (home) for (const k of apps) if (!tiles[k] && k !== "stock" && k !== "tbo") tiles[k] = { figure: "–", label: "Open to view" };
 
   useLayoutEffect(() => { if (grid.current) fitLists(grid.current); });
   useEffect(() => {
@@ -242,7 +262,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
       );
     };
     return (
-      <Area k="tasks" key="tasks" ga={ga("tasks")} title="Tasks" error={taskError}
+      <Area k="tasks" key="tasks" title="Tasks" error={taskError}
         sum={openN ? plural(openN, "to do", "to do") + (lateN ? `, ${lateN} late` : "") : "nothing left today"}
         foot={<><span><b>{waiting.length + ticked.length}</b> waiting for approval</span>{t.is_admin && t.to_review != null && <span><b>{t.to_review}</b> for you to review</span>}</>}>
         {!all.length ? <p className="empty-note">{waiting.length ? "Everything is ticked off. " : "Nothing is due. "}Open Tasks to see the week ahead.</p> : (
@@ -261,7 +281,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
     const done = list.filter((x) => x.status === "completed").length;
     const shown = list.slice(0, LIST_CAP);
     return (
-      <Area k="csrc" key="csrc" ga={ga("csrc")} title="Calls today" sum={list.length ? `${plural(list.length, "call", "calls")}, ${done} done` : "none booked"}
+      <Area k="csrc" key="csrc" title="Calls today" sum={list.length ? `${plural(list.length, "call", "calls")}, ${done} done` : "none booked"}
         foot={(c.overdue_calls || c.visits_due != null) ? (
           <>
             {!!c.overdue_calls && <span><b>{c.overdue_calls}</b> earlier {c.overdue_calls === 1 ? "call" : "calls"} still open</span>}
@@ -300,13 +320,13 @@ export function Today({ apps }: { apps: AppKey[] }) {
       </>
     ) : null;
     if (!d.statuses) { // PDC-only access: cheques are the whole story
-      return <Area k="dpr" key="dpr" ga={ga("dpr")} title="Cheques" sum={asOf} foot={foot}><p className="empty-note">Pick a figure below to see the cheques.</p></Area>;
+      return <Area k="dpr" key="dpr" title="Cheques" sum={asOf} foot={foot}><p className="empty-note">Pick a figure below to see the cheques.</p></Area>;
     }
     const by = new Map(d.statuses.map((s) => [s.status, s]));
     const total = d.statuses.reduce((s, r) => s + r.n, 0);
     const sum = plural(total, "customer", "customers") + (d.role === "agent" && d.agent ? ` of ${d.agent}` : "") + (asOf ? `, ${asOf}` : "");
     return (
-      <Area k="dpr" key="dpr" ga={ga("dpr")} title="Customer dues" sum={sum} foot={foot}>
+      <Area k="dpr" key="dpr" title="Customer dues" sum={sum} foot={foot}>
         <div className={`deck${fan ? " fan" : ""}`}>
           {STATUSES.map(([status, ink, what], i) => {
             const n = by.get(status)?.n ?? 0, due = by.get(status)?.due ?? 0;
@@ -328,7 +348,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
     const cut = c.cutoff ? `issued up to ${fmtADShort(c.cutoff, false)}` : "";
     const shown = red.slice(0, LIST_CAP);
     return (
-      <Area k="coverage" key="coverage" ga={ga("coverage")} title="Over-supplied toner"
+      <Area k="coverage" key="coverage" title="Over-supplied toner"
         sum={red.length ? `${plural(red.length, "customer", "customers")} sent too much` : "nothing over"}
         foot={<>
           {watch.length > 0 && <button type="button" className="fig" onClick={() => watchPanel(open, watch)}><b>{watch.length}</b> more to watch</button>}
@@ -355,7 +375,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
 
   function stockArea() {
     const s = stock;
-    const props = { k: "stock" as const, ga: ga("stock"), title: "Stock to order" };
+    const props = { k: "stock" as const, title: "Stock to order" };
     if ("loading" in s) return <Area {...props} key="stock" sum="Loading…"><p className="empty-note">Loading the reorder plan…</p></Area>;
     if ("error" in s) return <Area {...props} key="stock" sum=""><p className="empty-note">{s.error} <button type="button" className="link" onClick={loadStock}>Try again</button></p></Area>;
     const now = s.counts["Order now"] || 0, soon = s.counts["Order soon"] || 0;
@@ -398,13 +418,14 @@ export function Today({ apps }: { apps: AppKey[] }) {
         <span className="np" suppressHydrationWarning>{fmtBS(today)}</span>
         <Search index={index} dpr={!!home?.dpr?.statuses} onCustomer={onCustomer} />
       </header>
-      <div className="areas" ref={grid} style={style}>
+      {apps.length > 0 && <Tiles apps={apps} tiles={tiles} />}
+      <div className="areas" ref={grid}>
         {!apps.length ? (
           <section className="area" style={{ "--i": "var(--k)" } as React.CSSProperties}><p className="empty-note" style={{ padding: 18 }}>You don’t have any apps yet. Ask an admin to add you.</p></section>
         ) : !home ? (
           !failed && apps.map((k) => <section className="area" key={k} style={{ "--i": appOf(k).ink } as React.CSSProperties}><div className="area-head"><h2>{appOf(k).name}</h2><span className="sum">Loading…</span></div></section>)
         ) : (
-          placed.filter((k) => keys.includes(k) && k in make).map((k) => make[k as keyof typeof make]())
+          keys.filter((k) => k in make).map((k) => make[k as keyof typeof make]())
         )}
       </div>
       {failed && <p className="msg error" role="alert">Couldn’t load today’s work. <button type="button" className="link" onClick={load}>Try again</button></p>}
