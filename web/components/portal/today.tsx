@@ -11,7 +11,7 @@ import { ChequesByMonth, spark, useTrends } from "../trends";
 import type { Report } from "@/lib/dpr/rules";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diffDays, fmtADShort, fmtBS, todayNepal, weekday, WEEKDAYS } from "@/lib/tasks/rules";
-import { ageBars, Card, HBars, Kpis, salespersonBars, type Kpi } from "../dash";
+import { ageBars, Card, HBars, Kpis, type Kpi } from "../dash";
 import { setChipStatus, type ChipText } from "./chip-status";
 import { callPanel, chequePanel, costCentrePanel, customerPanel, statusPanel, STATUSES, STOCK_INK, stockPanel, watchPanel, type Open } from "./drilldown";
 import { Panel, Toast, usePanel, useToast } from "./panel";
@@ -395,30 +395,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
 
   const charts: React.ReactNode[] = [];
   if (report && report.role !== "agent") charts.push(<ChequesByMonth key="cheques" today={report.today} />);
-  if (report && report.role !== "pdc") {
-    charts.push(<Card key="age" title="Receivables by bill age" href="/dpr"><HBars rows={ageBars(report.bills)} empty="No open bills." /></Card>);
-    if (report.role === "full") charts.push(<Card key="who" title="Outstanding by salesperson" href="/dpr"><HBars rows={salespersonBars(report.customers, 6)} /></Card>);
-  }
-  if (stockItems.length) charts.push(
-    <Card key="stock" title="Stock against need" href="/stock">
-      <HBars max={100} rows={stockItems.slice(0, 6).map((x) => ({ label: x.name, value: (Math.max(0, x.stock) / Math.max(1, x.stock + x.qty)) * 100, text: `${num1(x.stock)} of ${num1(x.stock + x.qty)}`, color: x.status === "Order now" ? "var(--bad)" : "var(--series-2)" }))} />
-    </Card>,
-  );
-  if (tbo?.length) charts.push(
-    <Card key="tbo" title="Digital TBO months of cover" href="/tbo">
-      <HBars max={8} rows={[...tbo].filter((i) => Number.isFinite(i.months)).sort((a, b) => a.months - b.months).slice(0, 6)
-        .map((i) => ({ label: i.label, value: i.months, text: `${i.months.toFixed(1)} mo`, color: i.now ? "var(--bad)" : i.soon ? "var(--series-2)" : undefined }))} />
-    </Card>,
-  );
-  if (cov?.red.length) charts.push(
-    <Card key="cov" title="Toner supplied against usage" href="/coverage">
-      <HBars rows={cov.red.slice(0, 6).map((g) => {
-        const used = g.red.reduce((s, r) => s + Number(r.expected), 0), extra = g.red.reduce((s, r) => s + Number(r.excess), 0);
-        return { label: g.name, value: used, extra, text: `+${num1(extra)} extra`, onClick: () => costCentrePanel(open, g) };
-      })} />
-      <p className="d-legend"><span><i style={{ background: "var(--series)" }} />Explained by usage</span><span><i style={{ background: "var(--series-2)" }} />Extra supplied</span></p>
-    </Card>,
-  );
+  if (report && report.role !== "pdc") charts.push(<Card key="age" title="Receivables by bill age" href="/dpr"><HBars rows={ageBars(report.bills)} empty="No open bills." /></Card>);
 
   return (
     <main className="portal home">
@@ -433,8 +410,8 @@ export function Today({ apps }: { apps: AppKey[] }) {
       ) : (
         <>
           <Kpis items={kpis} />
-          <div className="d-cards">
-            <Card title="Needs attention" main>
+          <div className="areas d-flow">
+            <Card title="Needs attention">
               {attention.length ? (
                 <div className="d-attn-wrap">
                   <table className="d-attn">
@@ -449,8 +426,6 @@ export function Today({ apps }: { apps: AppKey[] }) {
               ) : <p className="empty-note">Nothing needs attention right now.</p>}
             </Card>
             {charts}
-          </div>
-          <div className="areas">
             {keys.filter((k) => k in make).map((k) => make[k as keyof typeof make]())}
           </div>
         </>
