@@ -4,6 +4,8 @@ import { SignOut } from "@/components/sign-out";
 import { canOpen } from "@/lib/access";
 import { APPS } from "@/lib/apps";
 import { requireMe } from "@/lib/session";
+import { ROLE_VIEWS } from "@/lib/dpr/views";
+import { Suspense } from "react";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
@@ -16,7 +18,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <strong>{me.full_name}</strong>
           <span>{me.is_admin ? "Portal admin" : keys.length === 1 ? "1 app" : `${keys.length} apps`}</span>
         </div>
-        <Nav keys={keys} />
+        <Suspense><Nav keys={keys} dprViews={me.dpr ? ROLE_VIEWS[me.dpr.role] : []} /></Suspense>
         <div className="rail-end"><SignOut admin={me.is_admin} /></div>
       </aside>
       <div className="page"><TopBar /><div className="main">{children}</div></div>

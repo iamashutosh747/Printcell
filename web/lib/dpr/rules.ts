@@ -11,11 +11,19 @@ export type Customer = {
   overdue_pdc_count: number; status: Status; agent_name: string | null;
 };
 export type Bill = { gl_code: string; v_no: string | null; v_date: string; age: number | null; amount: number };
+/** "pc" is Print Cell, "biz" is Biz Print; each has its own books and its own sent marks. */
+export type Company = "pc" | "biz";
+export type CompanyFilter = "all" | Company;
+export const COMPANY: Record<Company, string> = { pc: "Print Cell", biz: "Biz Print" };
+export const companyText = (c: CompanyFilter) => (c === "all" ? "Print Cell and Biz Print" : COMPANY[c]);
+
 export type Cheque = {
+  company?: Company;
   gl_code: string; v_number: string; cheque_no: string | null; cheque_date: string; age: number | null; amount: number;
   customer_name: string | null; agent_name: string | null; sent: boolean;
 };
 export type SentCheque = {
+  company?: Company; gl_code?: string;
   v_number: string; sent_date: string; customer_name: string | null; cheque_no: string | null; cheque_date: string;
   amount: number; agent_name: string | null;
 };
@@ -98,6 +106,10 @@ export function filterCustomers(list: Customer[], f: { status: Status | "All"; a
       : f.sort === "risk" ? STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || Number(b.total_due) - Number(a.total_due)
       : byName(String(a.customer_name), String(b.customer_name)));
 }
+
+/** What one sent tick covers. A Biz Print voucher splits by customer and agent, so each part is ticked alone. */
+export const chequeKey = (p: { company?: Company; v_number: string; gl_code?: string; agent_name: string | null }) =>
+  p.company === "biz" ? `biz|${p.v_number}|${p.gl_code}|${p.agent_name}` : `pc|${p.v_number}`;
 
 /** Which "cheques to send" bucket a cheque is in; null when it is dated after tomorrow. */
 export function chequeWhen(p: { age: number | null }): When | null {

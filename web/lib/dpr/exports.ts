@@ -2,7 +2,7 @@
 import type { jsPDF as JsPdf } from "jspdf";
 import type { CellInput, RowInput, Styles } from "jspdf-autotable";
 import type { ExportRow } from "./data";
-import {
+import { COMPANY, companyText, type CompanyFilter,
   STATUSES, fmtDate, money, plural, slugify, sum, chequeWhen,
   type Bill, type Cheque, type Customer, type SentCheque, type Status,
 } from "./rules";
@@ -61,38 +61,42 @@ function noWrapFit(m: JsPdf, head: string[], body: string[][], foot: string[], o
 }
 
 /** Cheques to send, as filtered on screen. */
-export async function chequesPdf(rows: Cheque[], o: { today: string; agent: string; agentText: string; when: string; sent: "all" | "unsent" | "sent"; q: string }) {
+export async function chequesPdf(rows: Cheque[], o: { company: CompanyFilter; today: string; agent: string; agentText: string; when: string; sent: "all" | "unsent" | "sent"; q: string }) {
   const { jsPDF, autoTable } = await pdfLibs();
   const showSent = o.sent === "all";
-  const head = ["Customer", "Cheque no.", "Cheque date", "Age", "Status", ...(showSent ? ["Sent"] : []), "Amount"];
-  const body = rows.map((p) => [p.customer_name || "", p.cheque_no || p.v_number || "", fmtDate(p.cheque_date, true), String(p.age),
+  const both = o.company === "all";
+  const head = ["Customer", ...(both ? ["Company"] : []), "Cheque no.", "Cheque date", "Age", "Status", ...(showSent ? ["Sent"] : []), "Amount"];
+  const body = rows.map((p) => [p.customer_name || "", ...(both ? [COMPANY[p.company ?? "pc"]] : []), p.cheque_no || p.v_number || "", fmtDate(p.cheque_date, true), String(p.age),
     chequeWhen(p) ?? "", ...(showSent ? [p.sent ? "Yes" : ""] : []), money(p.amount)]);
   const last = head.length - 1;
   const foot = [`Total (${rows.length})`, ...Array<string>(last - 1).fill(""), money(sum(rows))];
   const fit = noWrapFit(new jsPDF({ unit: "pt" }), head, body, foot, { fs: 9, minFs: 7.5, pad: 4, margin: 40, baseW: 595 });
   const doc = new jsPDF({ unit: "pt", format: [fit.w, 842] });
-  text(doc, "Cheques to send", 40, 46, 16, true);
+  text(doc, `Cheques to send: ${companyText(o.company)}`, 40, 46, 16, true);
   text(doc, `Date: ${fmtDate(o.today)}     Agent: ${o.agentText}`, 40, 64, 9.5);
   text(doc, `Cheque date: ${o.when === "all" ? "Overdue, today and tomorrow" : o.when}     Sent today: ${{ all: "All", unsent: "Not sent yet", sent: "Sent" }[o.sent]}` +
     (o.q.trim() ? `     Search: ${o.q.trim()}` : ""), 40, 78, 9.5);
   autoTable(doc, { startY: 92, head: [head], body, foot: [foot], showFoot: "lastPage", theme: "grid", margin: { left: 40, right: 40 },
     styles: { fontSize: fit.fs, cellPadding: 4, textColor: INK, lineColor: LINE, overflow: "visible" }, headStyles: HEAD, footStyles: FOOT,
-    columnStyles: { 3: { halign: "right" }, [last]: { halign: "right" } } });
+    columnStyles: { [head.indexOf("Age")]: { halign: "right" }, [last]: { halign: "right" } } });
   pageNumbers(doc);
-  doc.save(`pdc-${o.today}${o.agent && o.agent !== "__none" ? "-" + slugify(o.agent) : ""}.pdf`);
+  doc.save(`pdc-${o.company}-${o.today}${o.agent && o.agent !== "__none" ? "-" + slugify(o.agent) : ""}.pdf`);
 }
 
-export async function sentExcel(rows: SentCheque[], from: string, to: string) {
+export async function sentExcel(rows: SentCheque[], from: string, to: string, company: CompanyFilter) {
   const XLSX = await import("xlsx");
-  const aoa: (string | number)[][] = [["Sent on", "Customer name", "Cheque no.", "Cheque date", "Amount"]];
-  rows.forEach((r) => aoa.push([fmtDate(r.sent_date, true), r.customer_name || "", r.cheque_no || r.v_number || "", fmtDate(r.cheque_date, true), Number(r.amount || 0)]));
-  aoa.push(["", `Total (${rows.length})`, "", "", sum(rows)]);
+  const both = company === "all";
+  const co = (r: SentCheque) => (both ? [COMPANY[r.company ?? "pc"]] : []);
+  const aoa: (string | number)[][] = [["Sent on", ...(both ? ["Company"] : []), "Customer name", "Cheque no.", "Cheque date", "Amount"]];
+  rows.forEach((r) => aoa.push([fmtDate(r.sent_date, true), ...co(r), r.customer_name || "", r.cheque_no || r.v_number || "", fmtDate(r.cheque_date, true), Number(r.amount || 0)]));
+  aoa.push(["", ...(both ? [""] : []), `Total (${rows.length})`, "", "", sum(rows)]);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = [{ wch: 14 }, { wch: 38 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
-  for (let i = 1; i < aoa.length; i++) { const c = ws["E" + (i + 1)]; if (c) { c.t = "n"; c.z = "#,##0.00"; } }
+  ws["!cols"] = [{ wch: 14 }, ...(both ? [{ wch: 14 }] : []), { wch: 38 }, { wch: 16 }, { wch: 14 }, { wch: 16 }];
+  const amount = both ? "F" : "E";
+  for (let i = 1; i < aoa.length; i++) { const c = ws[amount + (i + 1)]; if (c) { c.t = "n"; c.z = "#,##0.00"; } }
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Sent cheques");
-  XLSX.writeFile(wb, `sent-cheques-${from === to ? from : from + "_to_" + to}.xlsx`);
+  XLSX.writeFile(wb, `sent-cheques-${company}-${from === to ? from : from + "_to_" + to}.xlsx`);
 }
 
 /** One customer's bills and cheques (no status shown). */

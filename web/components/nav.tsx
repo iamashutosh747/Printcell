@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { VIEW_LABELS, type View } from "@/lib/dpr/views";
 import type { AppKey } from "@/lib/apps";
 import { APPS } from "@/lib/apps";
 import { useChipStatus } from "./portal/chip-status";
@@ -16,8 +18,22 @@ const ICONS: Record<string, string> = {
   "/tbo": "M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z",
 };
 
-export function Nav({ keys }: { keys: AppKey[] }) {
+export function Nav({ keys, dprViews }: { keys: AppKey[]; dprViews: View[] }) {
   const path = usePathname();
+  const view = useSearchParams().get("view");
+  // Where the DPR menu drops; on a phone the chip row scrolls, so the menu is placed against the screen.
+  const [drop, setDrop] = useState<{ top: number; left: number } | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!drop) return;
+    const close = () => setDrop(null);
+    const outside = (e: PointerEvent) => { if (!menu.current?.contains(e.target as Node)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", key);
+    window.addEventListener("resize", close);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", key); window.removeEventListener("resize", close); };
+  }, [drop]);
   const status = useChipStatus();
   const items = [
     { href: "/", name: "Overview", ink: "var(--k)", status: undefined },
@@ -25,14 +41,33 @@ export function Nav({ keys }: { keys: AppKey[] }) {
   ];
   return (
     <nav className="chips" aria-label="Apps">
-      {items.map((item) => (
-        <Link key={item.href} href={item.href} className="chip" aria-current={(item.href === "/" ? path === "/" : path === item.href || path.startsWith(item.href + "/")) ? "page" : undefined}
-          style={{ "--i": item.ink } as React.CSSProperties}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.href]} /></svg>
-          <b>{item.name}</b>
-          {parseInt(item.status?.text ?? "", 10) > 0 && <span className="n" title={[item.status!.text, item.status!.late].filter(Boolean).join(", ")}>{parseInt(item.status!.text, 10)}</span>}
-        </Link>
-      ))}
+      {items.map((item) => {
+        const current = (item.href === "/" ? path === "/" : path === item.href || path.startsWith(item.href + "/")) ? ("page" as const) : undefined;
+        const style = { "--i": item.ink } as React.CSSProperties;
+        const body = (
+          <>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.href]} /></svg>
+            <b>{item.name}</b>
+            {parseInt(item.status?.text ?? "", 10) > 0 && <span className="n" title={[item.status!.text, item.status!.late].filter(Boolean).join(", ")}>{parseInt(item.status!.text, 10)}</span>}
+          </>
+        );
+        if (item.href !== "/dpr" || dprViews.length < 2) return <Link key={item.href} href={item.href} className="chip" aria-current={current} style={style}>{body}</Link>;
+        return (
+          <div key={item.href} className="has-sub" ref={menu}>
+            <button type="button" className="chip" aria-current={current} aria-expanded={!!drop} style={style}
+              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setDrop(drop ? null : { top: r.bottom + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - 200)) }); }}>
+              {body}<span className="caret" aria-hidden="true">▾</span>
+            </button>
+            {drop && (
+              <div className="sub" style={{ "--top": `${drop.top}px`, "--left": `${drop.left}px` } as React.CSSProperties}>
+                {dprViews.map((v) => (
+                  <Link key={v} href={`/dpr?view=${v}`} aria-current={current && view === v ? "page" : undefined} onClick={() => setDrop(null)}>{VIEW_LABELS[v]}</Link>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }
