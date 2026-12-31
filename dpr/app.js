@@ -617,6 +617,7 @@
     { k: "lbs", on: true, label: "Last bill (LBS) days ago", num: true, plain: true, get: (c) => (c.lbs == null ? null : Number(c.lbs)) },
     { k: "late", label: "Cheques past date", num: true, plain: true, get: (c) => Number(c.overdue_pdc_count || 0) },
     { k: "lateamt", on: true, label: "Overdue cheques total", num: true, get: (c) => sum((pdcsBy[c.gl_code] || []).filter((p) => p.age != null && p.age > 0)) },
+    { k: "reminder", on: false, label: "Reminder", num: true, plain: true, get: (c, r) => (r && r.reminder_days != null ? Number(r.reminder_days) : null) },
   ];
   $("list-export-cols").insertAdjacentHTML("beforeend", COLS.map((c) => '<label><input type="checkbox" value="' + c.k + '"' + (c.on ? " checked" : "") + ">" + c.label + "</label>").join(""));
   const colBoxes = () => [...$("list-export-cols").querySelectorAll('input[type="checkbox"]')];
@@ -630,7 +631,7 @@
     default: { note: "Every status in the current list, with the usual columns.", st: () => (filter === "All" ? STATUSES : [filter]), cols: () => COLS.filter((c) => c.on).map((c) => c.k) },
     control: { note: "Black, Gray and Blue customers with their agent and status.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status"] },
     control2: { note: "Control, plus the oldest bill (LBP) and last bill (LBS) days.", st: () => ["Black", "Gray", "Blue"], cols: () => ["agent", "status", "lbp", "lbs"] },
-    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, with each agent as a heading: status colour, the net amount remaining and the oldest bill (LBP) days.", st: () => STATUSES, cols: () => ["status", "netamt", "lbp"], pdcOnly: true },
+    pdc: { note: "Customers whose net amount is over 1,000, whatever their status, with each agent as a heading: status colour, payment type, the net amount remaining, the oldest bill (LBP) days and the Reminder count (days in a row on this report, not counting Saturdays).", st: () => STATUSES, cols: () => ["status", "term", "netamt", "lbp", "reminder"], pdcOnly: true },
   };
   function applyView(v) {
     const d = VIEWS[v], st = d.st(), ck = d.cols(); pdcOnly = !!d.pdcOnly;
