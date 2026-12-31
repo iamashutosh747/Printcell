@@ -29,10 +29,8 @@ export function Nav({ keys }: { keys: AppKey[] }) {
         <Link key={item.href} href={item.href} className="chip" aria-current={(item.href === "/" ? path === "/" : path === item.href || path.startsWith(item.href + "/")) ? "page" : undefined}
           style={{ "--i": item.ink } as React.CSSProperties}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.href]} /></svg>
-          <span>
-            <b>{item.name}</b>
-            {item.status && <small>{item.status.text}{item.status.late && <> · <span className="late">{item.status.late}</span></>}</small>}
-          </span>
+          <b>{item.name}</b>
+          {parseInt(item.status?.text ?? "", 10) > 0 && <span className="n" title={[item.status!.text, item.status!.late].filter(Boolean).join(", ")}>{parseInt(item.status!.text, 10)}</span>}
         </Link>
       ))}
     </nav>

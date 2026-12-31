@@ -11,5 +11,5 @@ export function ThemeToggle() {
     if (next) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
     try { localStorage.setItem("theme", next ? "dark" : "light"); } catch { /* private mode: lasts until reload */ }
   };
-  return <button type="button" className="theme-toggle" onClick={flip}>{dark ? "Light theme" : "Dark theme"}</button>;
+  return <button type="button" className="btn quiet theme-toggle" onClick={flip}>{dark ? "Light theme" : "Dark theme"}</button>;
 }

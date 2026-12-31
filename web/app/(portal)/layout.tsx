@@ -1,5 +1,5 @@
 import { Nav } from "@/components/nav";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { TopBar } from "@/components/top-bar";
 import { SignOut } from "@/components/sign-out";
 import { canOpen } from "@/lib/access";
 import { APPS } from "@/lib/apps";
@@ -17,9 +17,9 @@ export default async function PortalLayout({ children }: { children: React.React
           <span>{me.is_admin ? "Portal admin" : keys.length === 1 ? "1 app" : `${keys.length} apps`}</span>
         </div>
         <Nav keys={keys} />
-        <div className="rail-end"><ThemeToggle /><SignOut admin={me.is_admin} /></div>
+        <div className="rail-end"><SignOut admin={me.is_admin} /></div>
       </aside>
-      <div className="main">{children}</div>
+      <div className="page"><TopBar /><div className="main">{children}</div></div>
     </div>
   );
 }

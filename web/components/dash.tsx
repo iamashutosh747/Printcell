@@ -18,9 +18,9 @@ export function Kpis({ items }: { items: Kpi[] }) {
   );
 }
 
-export function Card({ title, href, wide, children }: { title: string; href?: string; wide?: boolean; children: React.ReactNode }) {
+export function Card({ title, href, wide, main, children }: { title: string; href?: string; wide?: boolean; main?: boolean; children: React.ReactNode }) {
   return (
-    <section className={`d-card${wide ? " wide" : ""}`}>
+    <section className={`d-card${wide ? " wide" : ""}${main ? " main-card" : ""}`}>
       <header><h2>{title}</h2>{href && <Link className="link" href={href}>Open</Link>}</header>
       <div className="d-card-body">{children}</div>
     </section>
