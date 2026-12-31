@@ -126,6 +126,9 @@ function ChequeList({ kind }: { kind: ChequeKind }) {
   const { data: list, failed } = useRpc<Cheque[]>("portal_dpr_cheques", { p_when: kind });
   if (failed) return <Failed />;
   if (!list) return <p className="loading">Loading cheques…</p>;
+  return <ChequeTable list={list} />;
+}
+function ChequeTable({ list }: { list: Cheque[] }) {
   if (!list.length) return <p className="empty-note">No cheques here.</p>;
   return (
     <>
@@ -144,6 +147,10 @@ function ChequeList({ kind }: { kind: ChequeKind }) {
 }
 export const chequePanel = (open: Open, kind: ChequeKind) =>
   open({ key: `cheques-${kind}`, title: { overdue: "Overdue cheques", today: "Cheques due today", tomorrow: "Cheques due tomorrow" }[kind], band: "var(--y)", body: <ChequeList kind={kind} /> });
+
+/** Biz Print's cheques are already on the home screen, so the panel just lists them. */
+export const bizChequePanel = (open: Open, kind: ChequeKind, list: Cheque[]) =>
+  open({ key: `biz-cheques-${kind}`, title: `Biz Print: ${{ overdue: "overdue cheques", today: "cheques due today", tomorrow: "cheques due tomorrow" }[kind]}`, band: "var(--y)", body: <ChequeTable list={list} /> });
 
 export function costCentrePanel(open: Open, g: CovGroup, back?: () => void) {
   const rows = [...g.rows].sort((a, b) => b.excess - a.excess);

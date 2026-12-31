@@ -34,3 +34,11 @@ test("cheques to send are those dated up to tomorrow", () => {
   const rows = [{ age: -2, v_number: "x" }, { age: 0, v_number: "y" }] as Cheque[];
   assert.deepEqual(chequeWindow(rows).map((p) => p.v_number), ["y"]);
 });
+
+test("a sent tick covers one Print Cell voucher, or one customer and agent part of a Biz Print voucher", async () => {
+  const { chequeKey } = await import("./rules.ts");
+  const p = { v_number: "PDC-1", gl_code: "10", agent_name: "Saman Jha" };
+  assert.equal(chequeKey({ ...p, company: "pc" }), chequeKey({ ...p, company: "pc", agent_name: null }));
+  assert.notEqual(chequeKey({ ...p, company: "pc" }), chequeKey({ ...p, company: "biz" }));
+  assert.notEqual(chequeKey({ ...p, company: "biz" }), chequeKey({ ...p, company: "biz", agent_name: "Roshan Ghimire" }));
+});

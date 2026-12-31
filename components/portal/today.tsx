@@ -6,14 +6,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { APPS, type AppKey } from "@/lib/apps";
 import { hhmm, num1, plural, short } from "@/lib/portal/format";
 import { covGroups, taskState, type DprCustomer, type Home, type StockItem, type StockState, type TaskOcc } from "@/lib/portal/home";
-import { fetchReport } from "@/lib/dpr/data";
+import { fetchBizCheques, fetchReport } from "@/lib/dpr/data";
 import { ChequesByMonth, spark, useTrends } from "../trends";
-import type { Report } from "@/lib/dpr/rules";
+import { chequeWhen, type Cheque, type Report } from "@/lib/dpr/rules";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diffDays, fmtADShort, fmtBS, todayNepal, weekday, WEEKDAYS } from "@/lib/tasks/rules";
 import { ageBars, Card, HBars, Kpis, type Kpi } from "../dash";
 import { setChipStatus, type ChipText } from "./chip-status";
-import { callPanel, chequePanel, costCentrePanel, customerPanel, statusPanel, STATUSES, STOCK_INK, stockPanel, watchPanel, type Open } from "./drilldown";
+import { bizChequePanel, callPanel, chequePanel, costCentrePanel, customerPanel, statusPanel, STATUSES, STOCK_INK, stockPanel, watchPanel, type Open } from "./drilldown";
 import { Panel, Toast, usePanel, useToast } from "./panel";
 import { Search, type Entry } from "./search";
 
@@ -81,6 +81,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const [saving, setSaving] = useState("");
   const [taskError, setTaskError] = useState("");
   const [report, setReport] = useState<Report | null>(null); // bills and cheques, for the DPR charts
+  const [biz, setBiz] = useState<Cheque[] | "error" | null>(null); // Biz Print cheques
   const [tbo, setTbo] = useState<Cover[] | null>(null);
   const { panel, open, close } = usePanel();
   const { toast, show, hide } = useToast();
@@ -113,6 +114,8 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const hasDpr = !!home?.dpr?.statuses;
   useEffect(() => { if (hasDpr) fetchReport().then(setReport).catch(() => setReport(null)); }, [hasDpr]);
   const trends = useTrends(!!hasDpr);
+  const hasCheques = !!home?.dpr?.cheques;
+  useEffect(() => { if (hasCheques) fetchBizCheques().then((d) => setBiz(d.pdcs)).catch(() => setBiz("error")); }, [hasCheques]);
   const hasTbo = apps.includes("tbo");
   useEffect(() => {
     if (!hasTbo) return;
@@ -259,11 +262,23 @@ export function Today({ apps }: { apps: AppKey[] }) {
     const d = home!.dpr!;
     const asOf = d.report_date ? `report of ${fmtADShort(d.report_date, false)}` : "";
     const ch = d.cheques;
+    const bizFig = (kind: "overdue" | "today" | "tomorrow", list: Cheque[]) => {
+      const rows = list.filter((p) => chequeWhen(p)?.toLowerCase() === kind);
+      return (
+        <button type="button" className={`fig${kind === "overdue" && rows.length ? " bad" : ""}`}
+          onClick={() => bizChequePanel(open, kind, rows.map((p) => ({ customer: p.customer_name ?? "–", gl_code: p.gl_code, cheque_no: p.cheque_no, cheque_date: p.cheque_date, amount: p.amount })))}>
+          <b>{rows.length}</b> {kind === "overdue" ? `${rows.length === 1 ? "cheque" : "cheques"} overdue` : kind === "today" ? "due today" : "tomorrow"}
+        </button>
+      );
+    };
     const foot = ch ? (
       <>
+        {biz && <span className="co">Print Cell</span>}
         <button type="button" className={`fig${ch.overdue ? " bad" : ""}`} onClick={() => chequePanel(open, "overdue")}><b>{ch.overdue}</b> {ch.overdue === 1 ? "cheque" : "cheques"} overdue</button>
         <button type="button" className="fig" onClick={() => chequePanel(open, "today")}><b>{ch.today}</b> due today</button>
         <button type="button" className="fig" onClick={() => chequePanel(open, "tomorrow")}><b>{ch.tomorrow}</b> tomorrow</button>
+        {biz && <><i className="brk" /><span className="co">Biz Print</span></>}
+        {biz === "error" ? <span>couldn&apos;t load</span> : biz && <>{bizFig("overdue", biz)}{bizFig("today", biz)}{bizFig("tomorrow", biz)}</>}
       </>
     ) : null;
     if (!d.statuses) { // PDC-only access: cheques are the whole story

@@ -284,3 +284,17 @@ a.d-kpi:hover { background: var(--soft); }
 .d-flow > * { break-inside: avoid; margin-bottom: 12px; }
 @media (min-width: 1000px) { .home .areas.d-flow { columns: 2; } }
 @media (max-width: 760px) { .d-kpi { flex-basis: calc(50% - 1px); } }
+
+/* ---------- the DPR drop-down in the menu ---------- */
+.rail .has-sub { display: flex; flex-direction: column; flex: 0 0 auto; }
+.rail button.chip { font: inherit; background: none; border: 0; width: 100%; text-align: left; cursor: pointer; }
+.rail .caret { font-size: 11px; opacity: .8; }
+.rail .sub { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px 32px; }
+.rail .sub a { display: flex; align-items: center; min-height: 36px; padding: 4px 10px; border-radius: var(--r); color: inherit; text-decoration: none; font-size: 13.5px; white-space: nowrap; }
+.rail .sub a:hover, .rail .sub a[aria-current="page"] { background: rgba(255, 255, 255, .12); color: #fff; }
+@media (max-width: 760px) {
+  .rail .sub { position: fixed; top: var(--top); left: var(--left); z-index: 30; min-width: 190px; padding: 6px; background: var(--side); border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--r); }
+  .rail .sub a { min-height: 44px; }
+}
+.area-foot .co { font-weight: 600; min-width: 68px; }
+.area-foot .brk { flex-basis: 100%; height: 0; }

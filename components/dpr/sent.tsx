@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchSent } from "@/lib/dpr/data";
+import { fetchBizSent, fetchSent } from "@/lib/dpr/data";
 import { sentExcel } from "@/lib/dpr/exports";
-import { addDays, agentMatch, agentNames, fmtDate, matchesTerms, money, plural, sum, type SentCheque } from "@/lib/dpr/rules";
-import { AgentSelect, Money, Search } from "./parts";
+import { COMPANY, addDays, agentMatch, agentNames, fmtDate, matchesTerms, money, plural, sum, type CompanyFilter, type SentCheque } from "@/lib/dpr/rules";
+import { AgentSelect, CompanySelect, Money, Search } from "./parts";
 
-export function Sent({ today }: { today: string }) {
+export function Sent({ today, company, onCompany }: { today: string; company: CompanyFilter; onCompany: (c: CompanyFilter) => void }) {
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [q, setQ] = useState("");
@@ -21,11 +21,16 @@ export function Sent({ today }: { today: string }) {
     let stale = false;
     setLoaded(null);
     setError("");
-    fetchSent(from, to)
-      .then((r) => { if (!stale) setLoaded(r); })
+    Promise.all([
+      company === "biz" ? [] : fetchSent(from, to).then((r) => r.map((x): SentCheque => ({ ...x, company: "pc" }))),
+      company === "pc" ? [] : fetchBizSent(from, to),
+    ])
+      .then(([pc, biz]) => {
+        if (!stale) setLoaded([...pc, ...biz].sort((a, b) => b.sent_date.localeCompare(a.sent_date) || (a.customer_name || "").localeCompare(b.customer_name || "")));
+      })
       .catch(() => { if (!stale) { setLoaded([]); setError("Couldn't load sent cheques. Check your connection and try again."); } });
     return () => { stale = true; };
-  }, [from, to, rangeError]);
+  }, [from, to, rangeError, company]);
 
   const rows = (loaded ?? []).filter((r) => agentMatch(r, agent) && matchesTerms([r.customer_name, r.cheque_no, r.v_number], q));
   const total = sum(rows);
@@ -35,7 +40,7 @@ export function Sent({ today }: { today: string }) {
     if (!rows.length) return setError("Nothing to export for these dates.");
     setBusy(true);
     setError("");
-    try { await sentExcel(rows, from, to); }
+    try { await sentExcel(rows, from, to, company); }
     catch { setError("Couldn't create the Excel file. Check your connection and try again."); }
     finally { setBusy(false); }
   }
@@ -45,6 +50,7 @@ export function Sent({ today }: { today: string }) {
       <header className="bar">
         <h1>Sent cheques</h1>
         <Search value={q} onChange={setQ} placeholder="Customer or cheque no." label="Find a sent cheque" />
+        <CompanySelect value={company} onChange={(c) => { onCompany(c); setAgent(""); }} />
         <AgentSelect value={agent} onChange={setAgent} names={agentNames(loaded ?? [])} hasNone={(loaded ?? []).some((r) => !r.agent_name)} />
         <button type="button" className="btn quiet" disabled={busy} onClick={exportExcel}>{busy ? "Preparing…" : "Export Excel"}</button>
       </header>
@@ -67,7 +73,7 @@ export function Sent({ today }: { today: string }) {
               <tbody>{rows.map((r, i) => (
                 <tr key={i}>
                   <td>{fmtDate(r.sent_date, true)}</td>
-                  <td className="cust"><span>{r.customer_name || "–"}</span><small>{r.agent_name || ""}</small><small className="m-only">{r.cheque_no || r.v_number || ""}</small></td>
+                  <td className="cust"><span>{r.customer_name || "–"}</span><small>{[company === "all" && r.company ? COMPANY[r.company] : "", r.agent_name].filter(Boolean).join(" · ")}</small><small className="m-only">{r.cheque_no || r.v_number || ""}</small></td>
                   <td className="d-only">{r.cheque_no || r.v_number || "–"}</td>
                   <td>{fmtDate(r.cheque_date, true)}</td>
                   <Money n={r.amount} />
