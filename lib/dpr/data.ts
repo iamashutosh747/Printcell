@@ -33,6 +33,8 @@ export const fetchBizSent = async (from: string, to: string) =>
 export const fetchBizReport = () => bizRpc<BizReport>("dpr_bizprint_report");
 export const setCreditDays = (glCode: string, days: number) => bizRpc("dpr_bizprint_set_credit_days", { p_gl_code: glCode, p_days: days });
 export const setBillLimit = (glCode: string, max: number) => bizRpc("dpr_bizprint_set_bill_limit", { p_gl_code: glCode, p_max: max });
+export type BizTrendDay = { date: string; total: number; overdue: number; cheques: number; over_limit: number };
+export const fetchBizTrends = () => bizRpc<Record<"digital" | "paper", BizTrendDay[]>>("dpr_bizprint_trends");
 export type TrendDay = { date: string; total: number | null; over90: number | null; overdue: number; overdue_amount: number };
 export async function fetchTrends() {
   const { data, error } = await supabaseBrowser().rpc("dpr_trends");

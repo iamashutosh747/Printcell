@@ -15,17 +15,24 @@ export function useTrends(enabled: boolean) {
 }
 
 export function spark(days: TrendDay[], key: "total" | "over90" | "overdue", money = true): Spark | undefined {
-  const points = days.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: Number(d[key]) }));
+  return line(days.filter((d) => d[key] !== null).map((d) => ({ date: d.date, value: Number(d[key]) })), money);
+}
+
+/** A trend line needs at least two days. */
+export function line(points: Spark["points"], money = true): Spark | undefined {
   if (points.length < 2) return undefined;
   const first = points[0], change = points[points.length - 1].value - first.value;
   const size = money ? `Rs ${short(Math.abs(change))}` : String(Math.abs(change));
   return { points, text: `${change > 0 ? "Up " + size : change < 0 ? "Down " + size : "No change"} since ${fmtADShort(first.date, false)}` };
 }
 
-/** Amounts of cheques marked as sent, by Nepali month. Only the 'full' and 'pdc' DPR roles may read them. */
-export function ChequesByMonth({ today }: { today: string }) {
-  const [rows, setRows] = useState<{ sent_date: string; amount: number }[] | null>(null);
-  useEffect(() => { fetchSent(addDays(today, -399), today).then(setRows).catch(() => setRows(null)); }, [today]);
+type SentRow = { sent_date: string; amount: number };
+
+/** Amounts of cheques marked as sent, by Nepali month. Only people who may see the sent list get it.
+ *  `load` must be the same function on every render. */
+export function ChequesByMonth({ today, load = fetchSent }: { today: string; load?: (from: string, to: string) => Promise<SentRow[]> }) {
+  const [rows, setRows] = useState<SentRow[] | null>(null);
+  useEffect(() => { load(addDays(today, -399), today).then(setRows).catch(() => setRows(null)); }, [today, load]);
   if (!rows?.length) return null;
 
   const months = new Map<number, { label: string; total: number; count: number }>();
