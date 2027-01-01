@@ -9,7 +9,7 @@ export type Kpi = { label: string; value: React.ReactNode; note?: string; tone?:
 export type Spark = { points: { date: string; value: number }[]; text: string };
 
 // Drawn from zero, so a small change doesn't look like a cliff.
-function Line({ spark }: { spark: Spark }) {
+export function Line({ spark }: { spark: Spark }) {
   const max = Math.max(...spark.points.map((p) => p.value), 1);
   const d = spark.points.map((p, i) => `${(i / (spark.points.length - 1)) * 100},${30 - (p.value / max) * 28}`).join(" ");
   return (

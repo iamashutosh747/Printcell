@@ -4,6 +4,8 @@ import { db } from "@/lib/stock/db";
 import { qty } from "@/lib/stock/format";
 import { getContext } from "@/lib/stock/queries";
 import { allows, requirePage, requireRole } from "@/lib/stock/session";
+import Figures from "@/components/stock/Figures";
+import { Card, HBars } from "@/components/dash";
 import PfiUpload from "@/components/stock/PfiUpload";
 import { redirect } from "next/navigation";
 import { fromText } from "@/lib/stock/pfi";
@@ -72,6 +74,11 @@ export default async function PipelinePage({ searchParams }: PageProps<"/stock/p
   const start = ctx.currentMonth ?? monthIndex("2083-84", 1);
   const months = Array.from({ length: 12 }, (_, k) => start + k);
 
+  const open = lots.filter((l) => l.status === "ordered" || l.status === "shipped");
+  const due = open.map((l) => monthIndex(l.fy, l.fm));
+  const now = ctx.currentMonth ?? 0;
+  const byMonth = [...due.reduce((m, i) => m.set(i, (m.get(i) ?? 0) + 1), new Map<number, number>())].sort((a, b) => a[0] - b[0]);
+
   return (
     <>
       <h1>Pipeline</h1>
@@ -80,6 +87,19 @@ export default async function PipelinePage({ searchParams }: PageProps<"/stock/p
         to projected stock in the reorder plan. Mark a lot received once its purchase bill is posted in SQL Server, so it is not counted twice.
         Import a supplier&apos;s PFI to add all its lines at once, or add a single lot by hand.
       </p>
+      <Figures items={[
+        { label: "Open lots", value: qty(open.length), note: "Ordered or shipped" },
+        { label: "Products on the way", value: qty(new Set(open.map((l) => l.product_code)).size) },
+        { label: "Due this month", value: qty(due.filter((i) => i === now).length), note: "Lots" },
+        { label: "Late", value: qty(due.filter((i) => i < now).length), note: "Expected before this month" },
+      ]} />
+      {byMonth.length > 0 && (
+        <div className="d-cards">
+          <Card title="Open lots by expected month" wide>
+            <HBars rows={byMonth.map(([i, n]) => ({ label: monthIndexLabel(i), value: n, text: qty(n), color: i < now ? "var(--bad)" : undefined }))} />
+          </Card>
+        </div>
+      )}
       {pfiError && <p className="notice" role="alert">{pfiError}</p>}
       {pfiSaved && <p className="notice ok-notice" role="status">PFI {pfiSaved} is now in the pipeline.</p>}
       {canEdit && <section className="panel band">

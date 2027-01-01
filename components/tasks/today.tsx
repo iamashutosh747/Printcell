@@ -3,6 +3,7 @@
 import { api } from "@/lib/tasks/data";
 import { addDays, occurrences, state } from "@/lib/tasks/rules";
 import { useLoad, useTasks } from "./context";
+import { TaskTrends } from "./dash";
 import { ExportPanel } from "./export";
 import { Group, OccList, PersonSelect, plural } from "./parts";
 
@@ -62,6 +63,7 @@ export function Today() {
         {swatch("soon", soon.length, "Coming up in 3 days", "var(--g)")}
         {swatch("done", done.length, "Approved today", "var(--ok)")}
       </div>
+      <TaskTrends tasks={ts} who={who} />
       <Group key={`late-${who}`} id="late" title="Late" items={late} tone="late" showDue />
       <Group key={`due-${who}`} id="due" title="Due today" items={due} empty={late.length ? "Nothing else is due today." : "All clear. Nothing is due today."} />
       <Group key={`waiting-${who}`} id="waiting" title="Waiting for approval" items={waiting} showDue />

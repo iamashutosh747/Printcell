@@ -192,6 +192,7 @@ a.d-kpi:hover { border-color: var(--accent); }
 .d-card.wide { grid-column: 1 / -1; }
 .d-card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
 .d-card h2 { font-size: 14px; }
+.d-card > header h2 { margin: 0; padding: 0; font-size: 14px !important; } /* over each app's own heading style */
 .d-card-body { padding: 10px 14px 12px; }
 .d-hbars { display: grid; gap: 4px; }
 .d-hbar { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 1.6fr) auto; align-items: center; gap: 10px; min-height: 26px; width: 100%;

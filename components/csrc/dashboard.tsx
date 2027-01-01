@@ -4,6 +4,8 @@ import { useState } from "react";
 import { fiscalYearMonths, fiscalYearOf, fmtIso } from "@/lib/csrc/bs-calendar";
 import { fetchServices } from "@/lib/csrc/data";
 import { daysBetween, expectedVisits, todayIso } from "@/lib/csrc/rules";
+import { trend } from "@/lib/spark";
+import { Card, HBars, Line } from "../dash";
 import { useCsrc } from "./context";
 import { IconCheck, useLoad } from "./ui";
 
@@ -39,6 +41,15 @@ export function Dashboard() {
   })).sort((a, b) => b.sch + b.oc - (a.sch + a.oc));
   const max = Math.max(1, ...load.map((r) => r.sch + r.oc));
 
+  // Visits in each Nepali month that has started; the trend lines use finished months only.
+  const byMonth = months.map((m) => {
+    const a = fmtIso(m.start), b = fmtIso(m.end);
+    const within = (list: typeof sch) => list.filter((s) => s.actual_date! >= a && s.actual_date! <= b).length;
+    return { label: m.label, start: a, end: b, sch: within(sch), oc: within(oc) };
+  }).filter((m) => m.start <= today);
+  const done = byMonth.filter((m) => m.end < today);
+  const spark = (key: "sch" | "oc") => (done.length < 2 ? undefined : trend(done.map((m) => ({ date: m.start, value: m[key] })), done[0].label));
+
   // One floating tooltip for hover, and tap on phones.
   const tipProps = (lines: string[]) => {
     const show = (e: React.MouseEvent) => setTip({ x: Math.min(e.clientX + 12, innerWidth - 190), y: Math.max(8, e.clientY - 80), lines });
@@ -59,10 +70,15 @@ export function Dashboard() {
         <>
           <div className="stat-grid">
             <div className={`stat-card${behind.length ? " warn" : ""}`}><div className="num">{behind.length}</div><div className="lbl">Behind schedule</div></div>
-            <div className="stat-card sch"><div className="num">{sch.length}</div><div className="lbl">SCH visits this FY</div></div>
-            <div className="stat-card oc"><div className="num">{oc.length}</div><div className="lbl">OC visits this FY</div></div>
+            <div className="stat-card sch"><div className="num">{sch.length}</div><div className="lbl">SCH visits this FY</div>{spark("sch") && <Line spark={spark("sch")!} />}</div>
+            <div className="stat-card oc"><div className="num">{oc.length}</div><div className="lbl">OC visits this FY</div>{spark("oc") && <Line spark={spark("oc")!} />}</div>
             <div className="stat-card cust"><div className="num">{customers.length}</div><div className="lbl">Active customers</div></div>
           </div>
+
+          <Card title="Visits by month" wide>
+            <HBars rows={total ? byMonth.map((m) => ({ label: m.label, value: m.sch, extra: m.oc, text: `${m.sch} SCH, ${m.oc} OC` })) : []} empty="No visits in this period." />
+            <p className="d-legend"><span><i style={{ background: "var(--series)" }} />Scheduled (SCH)</span><span><i style={{ background: "var(--series-2)" }} />On call (OC)</span></p>
+          </Card>
 
           <div className="card">
             <h3>Customers behind schedule</h3>

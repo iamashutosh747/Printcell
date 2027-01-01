@@ -285,3 +285,6 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); 
 .csrc .conn-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .csrc .conn-badge.offline { background: var(--bad-soft); color: var(--bad); }
 .csrc .conn-badge.syncing { background: var(--warn-tint); color: var(--warn-ink); }
+
+.stat-card .d-spark { display: block; width: calc(100% - 28px); margin: 0 14px; }
+.stat-card .d-spark + small { display: block; padding: 2px 14px 12px; font-size: 12px; color: var(--ink-3); }

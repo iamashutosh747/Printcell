@@ -6,6 +6,7 @@ import { fetchSent, fetchTrends, type TrendDay } from "@/lib/dpr/data";
 import { short } from "@/lib/portal/format";
 import { addDays, BS_MONTHS, fmtADShort, toBS } from "@/lib/tasks/rules";
 import { Card, type Spark } from "./dash";
+import { trend } from "@/lib/spark";
 
 /** Empty until the database has dpr_trends(), so the cards simply show no line. */
 export function useTrends(enabled: boolean) {
@@ -20,10 +21,7 @@ export function spark(days: TrendDay[], key: "total" | "over90" | "overdue", mon
 
 /** A trend line needs at least two days. */
 export function line(points: Spark["points"], money = true): Spark | undefined {
-  if (points.length < 2) return undefined;
-  const first = points[0], change = points[points.length - 1].value - first.value;
-  const size = money ? `Rs ${short(Math.abs(change))}` : String(Math.abs(change));
-  return { points, text: `${change > 0 ? "Up " + size : change < 0 ? "Down " + size : "No change"} since ${fmtADShort(first.date, false)}` };
+  return points.length < 2 ? undefined : trend(points, fmtADShort(points[0].date, false), (n) => (money ? `Rs ${short(n)}` : String(n)));
 }
 
 type SentRow = { sent_date: string; amount: number };

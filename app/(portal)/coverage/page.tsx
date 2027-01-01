@@ -1,7 +1,8 @@
 import { NotSetUp, Periods, Swatches } from "@/components/coverage/parts";
 import { UsageTable } from "@/components/coverage/usage-table";
 import { getDashboard, hasToken } from "@/lib/coverage/data";
-import { fmt, resolveFy } from "@/lib/coverage/rules";
+import { fmt, modelName, resolveFy } from "@/lib/coverage/rules";
+import { Card, HBars } from "@/components/dash";
 import { requireApp } from "@/lib/session";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ fy?: string; sort?: string }> }) {
@@ -39,6 +40,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         { value: fmt(sum("toner_m"), 1), label: "M toners used", ink: "var(--t-m)" },
         { value: fmt(sum("toner_y"), 1), label: "Y toners used", ink: "var(--t-y)" },
       ]} />
+
+      {rows.length > 0 && (
+        <div className="d-cards">
+          <Card title="Busiest machines by clicks">
+            <HBars rows={[...rows].sort((a, b) => Number(b.total_clicks) - Number(a.total_clicks)).slice(0, 8).map((r) => ({
+              label: `${r.customer ?? "No customer"} · ${modelName(r.model)} · ${r.serial.slice(-4)}`, value: Number(r.total_clicks), text: fmt(Number(r.total_clicks)),
+            }))} />
+          </Card>
+          <Card title="Clicks by territory">
+            <HBars rows={[...rows.reduce((m, r) => m.set(r.territory || "Not set", (m.get(r.territory || "Not set") ?? 0) + Number(r.total_clicks)), new Map<string, number>())]
+              .sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value, text: fmt(value) }))} />
+          </Card>
+        </div>
+      )}
 
       <UsageTable key={key} rows={rows} fy={key} initialSort={sp.sort ?? "total_clicks"} />
 
