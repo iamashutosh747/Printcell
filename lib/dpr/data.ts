@@ -2,7 +2,7 @@
 // for the old site's access codes, so it is always null here).
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { BizReport } from "./biz";
-import type { Cheque, Report, SentCheque } from "./rules";
+import type { Cheque, Report, SentCheque, Status } from "./rules";
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabaseBrowser().rpc(name, { p_code: null, ...args });
@@ -36,6 +36,15 @@ export const setBillLimit = (glCode: string, max: number) => bizRpc("dpr_bizprin
 export type BizTrendDay = { date: string; total: number; overdue: number; cheques: number; over_limit: number };
 export const fetchBizTrends = () => bizRpc<Record<"digital" | "paper", BizTrendDay[]>>("dpr_bizprint_trends");
 export type TrendDay = { date: string; total: number | null; over90: number | null; overdue: number; overdue_amount: number };
+export type StatusChanges = {
+  since: string; as_of: string;
+  customers: { gl_code: string; customer_name: string; agent_name: string | null; was: Status | null; now: Status | null }[];
+};
+export const fetchStatusChanges = async () => {
+  const { data, error } = await supabaseBrowser().rpc("dpr_status_changes");
+  if (error) throw new Error(error.message);
+  return data as StatusChanges | null;
+};
 export async function fetchTrends() {
   const { data, error } = await supabaseBrowser().rpc("dpr_trends");
   if (error) throw new Error(error.message);
