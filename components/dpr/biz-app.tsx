@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { fetchBizCheques, fetchBizReport, setBizSent, setCreditDays } from "@/lib/dpr/data";
+import { fetchBizCheques, fetchBizReport, setBizSent, setBillLimit, setCreditDays } from "@/lib/dpr/data";
 import type { BizReport } from "@/lib/dpr/biz";
 import { chequeKey, type Cheque } from "@/lib/dpr/rules";
 import { BIZ_VIEWS, type BizView } from "@/lib/dpr/views";
@@ -80,6 +80,12 @@ export function BizApp({ role }: { role: "full" | "pdc" }) {
     setToast({ text: `Credit Days saved: ${days}` });
   }
 
+  async function saveBillLimit(glCode: string, max: number) {
+    await setBillLimit(glCode, max);
+    setReport((r) => r && { ...r, bill_limits: { ...r.bill_limits, [glCode]: max } });
+    setToast({ text: `Bills allowed saved: ${max}` });
+  }
+
   const loaded = needsReport ? report : view === "pdc" ? cheques : true;
   if (!view || !loaded) {
     return (
@@ -97,7 +103,7 @@ export function BizApp({ role }: { role: "full" | "pdc" }) {
         {view === "pdc" && cheques?.synced_at && <span className="fresh">Cheques updated {stamp(cheques.synced_at)}</span>}
       </div>
       {error && <p className="msg error" role="alert">{error}</p>}
-      {needsReport && report && <BizCustomers key={view} book={view as "digital" | "paper"} report={report} today={today} onCreditDays={saveCreditDays} />}
+      {needsReport && report && <BizCustomers key={view} book={view as "digital" | "paper"} report={report} today={today} onCreditDays={saveCreditDays} onBillLimit={report.bill_limits ? saveBillLimit : undefined} />}
       {view === "pdc" && cheques && <Cheques data={{ pdcs: cheques.pdcs, today }} company="biz" error={saveError} onSent={setSent} />}
       {view === "sent" && <Sent today={today} company="biz" />}
       {toast && (

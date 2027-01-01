@@ -32,6 +32,7 @@ export const fetchBizSent = async (from: string, to: string) =>
   ((await bizRpc<SentCheque[] | null>("dpr_bizprint_sent_list", { p_from: from, p_to: to })) ?? []).map((r): SentCheque => ({ ...r, company: "biz" }));
 export const fetchBizReport = () => bizRpc<BizReport>("dpr_bizprint_report");
 export const setCreditDays = (glCode: string, days: number) => bizRpc("dpr_bizprint_set_credit_days", { p_gl_code: glCode, p_days: days });
+export const setBillLimit = (glCode: string, max: number) => bizRpc("dpr_bizprint_set_bill_limit", { p_gl_code: glCode, p_max: max });
 export type TrendDay = { date: string; total: number | null; over90: number | null; overdue: number; overdue_amount: number };
 export async function fetchTrends() {
   const { data, error } = await supabaseBrowser().rpc("dpr_trends");

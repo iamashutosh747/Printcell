@@ -6,7 +6,7 @@ const TODAY = "2027-01-01";
 const ago = (n: number) => new Date(Date.parse(TODAY) - n * 86_400_000).toISOString().slice(0, 10);
 const bill = (v_no: string, age: number, amount: number, cls_code: number | null = 8, gl_code = "1"): BizBill => ({ v_no, v_date: ago(age), gl_code, customer_name: "X", cls_code, amount });
 const pdc = (v_number: string, late: number, amount: number, cls_code: number | null = 8, gl_code = "1"): BizPdc => ({ v_number, gl_code, customer_name: "X", cls_code, amount, cheque_no: v_number, cheque_date: ago(late) });
-const one = (book: "digital" | "paper", bills: BizBill[], pdcs: BizPdc[] = [], credit_days: Record<string, number> = {}) => bizCustomers({ bills, pdcs, credit_days }, book, TODAY)[0];
+const one = (book: "digital" | "paper", bills: BizBill[], pdcs: BizPdc[] = [], credit_days: Record<string, number> = {}, bill_limits?: Record<string, number>) => bizCustomers({ bills, pdcs, credit_days, bill_limits }, book, TODAY)[0];
 const bills = (n: number, age = 8, cls = 8) => Array.from({ length: n }, (_, i) => bill(`B${i}`, age, 100, cls));
 
 test("credits pay off the oldest bills first", () => {
@@ -58,4 +58,15 @@ test("a customer with both kinds appears in both books with its own amounts", ()
   const data = { bills: [bill("a", 1, 10, 8), bill("b", 1, 20, 13), bill("c", 1, 5, null)], pdcs: [], credit_days: {} };
   assert.equal(bizCustomers(data, "digital", TODAY)[0].dues, 15);
   assert.equal(bizCustomers(data, "paper", TODAY)[0].dues, 20);
+});
+
+test("digital: a customer's own limit shifts the colour steps", () => {
+  const colours = (max: number, counts: number[]) => counts.map((n) => one("digital", [bill("z", 1, 1), ...bills(n)], [], {}, { "1": max }).status);
+  assert.deepEqual(colours(4, [4, 5, 6, 7, 8]), ["Green", "Yellow", "Red", "Blue", "Black"]);
+  assert.deepEqual(colours(8, [8, 9, 12]), ["Green", "Yellow", "Black"]);
+});
+
+test("digital: AMC and Machine are never overdue, but still count in dues and PDCs", () => {
+  const c = one("digital", [bill("m", 90, 100, 10), bill("a", 90, 50, 9)], ["a", "b", "c", "d"].map((v) => pdc(v, 5, 1, v < "c" ? 9 : 10)));
+  assert.deepEqual([c.overdueBills, c.overdueValue, c.overduePdcs, c.dues, c.pdc, c.status], [0, 0, 0, 150, 4, "Green"]);
 });
