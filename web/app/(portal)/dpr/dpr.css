@@ -273,6 +273,7 @@ input[type="checkbox"] { flex: none; }
 }
 
 /* Status changes since last Friday */
+.st-pick { margin: 0 0 10px; }
 .st-sum { margin: 0 0 10px; }
 .st-wrap { overflow-x: auto; }
 .st-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
