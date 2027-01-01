@@ -8,6 +8,7 @@ import { ROLE_VIEWS, type View } from "@/lib/dpr/views";
 import { Customers } from "./customers";
 import { Cheques } from "./cheques";
 import { Sent } from "./sent";
+import { StatusSinceFriday } from "./changes";
 import { short } from "@/lib/portal/format";
 import { ChequesByMonth, spark, useTrends } from "../trends";
 import { ageBars, Card, HBars, Kpis, salespersonBars } from "../dash";
@@ -118,6 +119,7 @@ export function DprApp() {
         </div>
       )}
       {data.role !== "agent" && view === (data.role === "pdc" ? "sent" : "customers") && <div className="d-cards"><ChequesByMonth today={data.today} /></div>}
+      {view === "customers" && data.role !== "pdc" && <StatusSinceFriday />}
       {view === "customers" && <Customers data={data} onToast={setToast} />}
       {view === "pdc" && <Cheques data={{ ...data, pdcs: cheques }} company="pc" error={saveError} onSent={setSent} />}
       {view === "sent" && <Sent today={data.today} company="pc" />}

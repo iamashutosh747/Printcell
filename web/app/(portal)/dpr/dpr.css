@@ -271,3 +271,18 @@ input[type="checkbox"] { flex: none; }
   .biz-row .fig { text-align: left; }
   .biz-detail { padding: 0 12px 12px; }
 }
+
+/* Status changes since last Friday */
+.st-sum { margin: 0 0 10px; }
+.st-wrap { overflow-x: auto; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.st-table th, .st-table td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.st-table th:first-child { text-align: left; font-weight: 500; }
+.st-table thead th { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.st-table tfoot th, .st-table tfoot td { font-weight: 600; border-bottom: 0; }
+.st-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.st-who { margin-top: 10px; }
+.st-who summary { cursor: pointer; color: var(--accent); }
+.st-who ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.st-who li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.st-none { color: var(--ink-3); }
