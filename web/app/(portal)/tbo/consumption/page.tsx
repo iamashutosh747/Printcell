@@ -2,6 +2,9 @@
 import { useMemo, useState } from 'react'
 import { FM, FYS, parseCut, tOf } from '@/lib/tbo/bs'
 import { Bars, Col, Colour, Seg, Table, useApp, num } from '@/components/tbo/ui'
+import { Kpis } from '@/components/dash'
+import { trend } from '@/lib/spark'
+import { monthlyUse } from '@/lib/tbo/trend'
 export default function Consumption() {
   const { ds } = useApp(); const [fy, setFy] = useState('2083-84'), [type, setType] = useState('All'), [fam, setFam] = useState('All'), [col, setCol] = useState('All'), [by, setBy] = useState<'product' | 'family'>('product')
   const cut = useMemo(() => parseCut(ds?.set.find((s: any) => s.setting_key === 'consumption_complete_through')?.value_text, tOf('2083-84', 3)), [ds])
@@ -20,11 +23,19 @@ export default function Consumption() {
   const mTot = FM.map(m => rows.reduce((s: number, r: any) => s + r[m], 0)), t0 = tOf(fy, 1), partial = (i: number) => t0 + i > cut
   const cols: Col[] = [...(by === 'product' ? [{ key: 'name', label: 'Product', w: true }] : []), { key: 'family', label: 'Family' }, { key: 'colour', label: 'Colour', fmt: (v: string) => <Colour c={v} />, csv: (v: string) => v },
     ...FM.map((m, i) => ({ key: m, label: m + (partial(i) ? '*' : ''), n: true, fmt: (v: any) => num(v) })), { key: 'Total', label: 'Total', n: true, fmt: (v: any) => <b>{num(v)}</b>, csv: (v: any) => v }]
+  const use = useMemo(() => (ds ? monthlyUse(ds).slice(-12) : []), [ds])
+  const latest = use[use.length - 1], sum = (l: typeof use) => l.reduce((s, x) => s + x.value, 0)
+  const sinceUse = use[0] ? `${use[0].month}` : ''
   const sel = (label: string, v: string, f: (x: string) => void, o: string[]) => <div><label>{label}</label><select value={v} onChange={e => f(e.target.value)}>{o.map(x => <option key={x}>{x}</option>)}</select></div>
   return (<><div className="bar"><h1>Consumption</h1><Seg label="Group rows" value={by} onChange={setBy} opts={[['product', 'By product'], ['family', 'By family and colour']]} /></div>
     <p className="sum-line">Pieces issued to customers (SC and II) less returns (SR and IIR), by Nepali month in fiscal order. A * marks a month that is not complete or not entered yet.</p>
     <div className="filters">{sel('Financial year', fy, setFy, FYS.slice(0, 2))}{sel('Type', type, setType, ['All', 'Toner', 'Developer', 'Drum'])}{sel('Family', fam, setFam, fams)}{sel('Colour', col, setCol, ['All', 'K', 'C', 'M', 'Y', 'Any', 'C/M/Y'])}</div>
     {!ds ? <p className="boot">Loading…</p> : <>
+      {latest && <Kpis items={[
+        { label: `Used in ${latest.month}`, value: num(latest.value), note: 'pieces, last finished month', spark: trend(use, sinceUse) },
+        { label: 'Average per month', value: num(sum(use) / use.length), note: `over ${use.length} months` },
+        { label: 'Last 3 months', value: num(sum(use.slice(-3))), note: use.length >= 6 ? `${num(sum(use.slice(-6, -3)))} in the 3 before` : 'pieces' },
+      ]} />}
       <section className="sheet"><div className="sheet-head"><h2>Monthly total, {fy}</h2><span className="sum">{num(rows.reduce((s: number, r: any) => s + r.Total, 0))} pieces</span></div><div className="sheet-body"><Bars labels={FM.map(m => m.slice(0, 3))} values={mTot} partial={FM.map((_, i) => partial(i))} /></div></section>
       <Table cols={cols} rows={rows} name={`consumption_${fy}_${by}`} about={['Pieces issued to customers (SC and II) less returns (SR and IIR), by Nepali month in fiscal order, from the accounting system.', 'A month marked * is not complete or not entered yet. Voucher types count as set under Settings, Source mapping.']} total={totals} title="Consumption by month" /></>}</>)
 }

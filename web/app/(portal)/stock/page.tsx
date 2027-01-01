@@ -1,9 +1,12 @@
 import Figures from "@/components/stock/Figures";
 import FilterBar from "@/components/stock/FilterBar";
+import { Card, HBars } from "@/components/dash";
+import { monthIndexLabel } from "@/lib/stock/bs";
+import { trend } from "@/lib/spark";
 import { requirePage } from "@/lib/stock/session";
 import { commonUnit, groupBy } from "@/lib/stock/grouping";
 import { est, one, qty, statusClass } from "@/lib/stock/format";
-import { getContext, getFilterOptions, loadPlans, readFilters, type PlannedProduct } from "@/lib/stock/queries";
+import { getContext, getFilterOptions, loadPlans, loadStockHistory, readFilters, type PlannedProduct } from "@/lib/stock/queries";
 
 export default async function StockPage({ searchParams }: PageProps<"/stock">) {
   await requirePage("stock");
@@ -11,7 +14,11 @@ export default async function StockPage({ searchParams }: PageProps<"/stock">) {
   const filters = readFilters(sp);
   const show = typeof sp.show === "string" ? sp.show : "stock";
   const [ctx, options] = await Promise.all([getContext(), getFilterOptions()]);
-  const all = await loadPlans(filters, ctx);
+  const [all, history] = await Promise.all([loadPlans(filters, ctx), loadStockHistory(filters, ctx)]);
+  const spark = (key: "inStock" | "negative") => history.length < 2 ? undefined
+    : trend(history.map((h) => ({ date: String(h.month), value: h[key] })), monthIndexLabel(history[0].month));
+  const count = (key: (p: PlannedProduct) => string, list: PlannedProduct[]) =>
+    [...list.reduce((m, p) => m.set(key(p), (m.get(key(p)) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
   const rows = all.filter((p) => (show === "all" ? true : show === "negative" ? p.stock < 0 : p.stock !== 0 || p.pipelineTotal > 0));
 
   const inStock = all.filter((p) => p.stock > 0).length;
@@ -27,11 +34,21 @@ export default async function StockPage({ searchParams }: PageProps<"/stock">) {
         Subtotals are shown only where every item in the group uses the same unit.
       </p>
       <Figures items={[
-        { label: "Products in stock", value: qty(inStock) },
-        { label: "Negative stock", value: negative ? <span className="down">{qty(negative)}</span> : "0", note: "Check posting" },
+        { label: "Products in stock", value: qty(inStock), spark: spark("inStock") },
+        { label: "Negative stock", value: negative ? <span className="down">{qty(negative)}</span> : "0", note: "Check posting", spark: spark("negative") },
         { label: "Order now", value: <a href="/stock/reorder?status=Order%20now">{qty(orderNow)}</a>, note: "From the reorder plan" },
         { label: "With pipeline", value: qty(withPipeline), note: "Lots on the way" },
       ]} />
+      {all.length > 0 && (
+        <div className="d-cards">
+          <Card title="Products by reorder status">
+            <HBars rows={count((p) => p.plan.status, all).map(([label, n]) => ({ label, value: n, text: qty(n), color: label === "Order now" ? "var(--bad)" : undefined }))} />
+          </Card>
+          <Card title="Products in stock by group">
+            <HBars rows={count((p) => p.group_name, all.filter((p) => p.stock > 0)).slice(0, 8).map(([label, n]) => ({ label, value: n, text: qty(n) }))} empty="Nothing in stock." />
+          </Card>
+        </div>
+      )}
       <FilterBar
         filters={filters}
         groups={options.groups}

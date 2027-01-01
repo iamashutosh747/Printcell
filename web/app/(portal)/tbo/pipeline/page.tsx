@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { FM, bsMonth, bsYear, label, short, tFromBs } from '@/lib/tbo/bs'
 import { compute } from '@/lib/tbo/forecast'
 import { Col, Field, Panel, Seg, Table, canEdit, useApp, num } from '@/components/tbo/ui'
+import { Card, HBars, Kpis } from '@/components/dash'
 import ImportPipeline from '@/components/tbo/ImportPipeline'
 const ST: [string, string][] = [['ordered', 'Ordered'], ['in_transit', 'In transit'], ['received', 'Received'], ['cancelled', 'Cancelled']]
 const SHIP: [string, string][] = [['', 'Not set'], ['sea', 'Sea'], ['air', 'Air']]
@@ -21,6 +22,11 @@ export default function Pipeline() {
   }).sort((a: any, b: any) => b.id - a.id), [ds]) // eslint-disable-line
   const isOpen = (o: any) => ['ordered', 'in_transit'].includes(o.status)
   const shown = orders.filter((o: any) => view === 'all' || isOpen(o)), openOrders = orders.filter(isOpen)
+  const pieces = (list: any[]) => list.reduce((s: number, o: any) => s + o.qty_total, 0)
+  const byMonth = [...openOrders.reduce((m: Map<number, [string, number]>, o: any) => {
+    const t = o.expected_bs_year && o.expected_bs_month ? tFromBs(o.expected_bs_year, o.expected_bs_month) : 1e9
+    return m.set(t, [o.month || 'No month set', (m.get(t)?.[1] ?? 0) + o.qty_total])
+  }, new Map<number, [string, number]>())].sort((a, b) => a[0] - b[0])
   async function quickAdd() {
     setMsg(''); let id = q.to === 'new' ? 0 : Number(q.to)
     if (q.to === 'new') { const r = await sb.from('digital_tbo_orders').insert({ status: 'ordered' }).select('id').single(); if (r.error) return setMsg(r.error.message); id = r.data.id }
@@ -42,6 +48,15 @@ export default function Pipeline() {
     {msg && <p className="error-box">{msg}</p>}
     {ds && by === 'months' && <ByMonth onOpen={id => setOpen(id)} />}
     {ed && <ImportPipeline />}
+    {ds && <>
+      <Kpis items={[
+        { label: 'Open orders', value: openOrders.length },
+        { label: 'Pieces on order', value: num(pieces(openOrders)) },
+        { label: 'In transit', value: num(pieces(openOrders.filter((o: any) => o.status === 'in_transit'))), note: 'pieces' },
+        { label: 'No month set', value: openOrders.filter((o: any) => !o.month).length, note: 'open orders, left out of the forecast', tone: openOrders.some((o: any) => !o.month) ? 'warn' : undefined },
+      ]} />
+      {byMonth.length > 0 && <div className="d-cards"><Card title="Pieces by expected month" wide><HBars rows={byMonth.map(([, [label, n]]) => ({ label, value: n, text: num(n) }))} /></Card></div>}
+    </>}
     {ed && <section className="sheet"><div className="sheet-head"><h2>Add an item to an order</h2><span className="sum">It goes into a new order, or an order you pick. Open the order afterwards to add the month and PO.</span></div><div className="add">
       <Field label="Product"><select value={q.product} onChange={e => setQ({ ...q, product: e.target.value })} style={{ width: 260 }}><option value="">Choose a product</option>{products.map((p: any) => <option key={p.product_code} value={p.product_code}>{p.display_name || p.product_name}</option>)}</select></Field>
       <Field label="Quantity"><input type="number" min="1" style={{ width: 100 }} value={q.qty} onChange={e => setQ({ ...q, qty: e.target.value })} /></Field>

@@ -1,8 +1,10 @@
 import BarChart from "@/components/stock/BarChart";
 import Figures from "@/components/stock/Figures";
+import { Card, HBars } from "@/components/dash";
+import { trend } from "@/lib/spark";
 import FilterBar from "@/components/stock/FilterBar";
 import { requirePage } from "@/lib/stock/session";
-import { fromMonthIndex } from "@/lib/stock/bs";
+import { fromMonthIndex, monthIndex, monthIndexLabel } from "@/lib/stock/bs";
 import { money, moneyFull, pct, qty } from "@/lib/stock/format";
 import { getContext, getFilterOptions, loadSalesFacts, readFilters, type SalesFact } from "@/lib/stock/queries";
 
@@ -54,6 +56,11 @@ export default async function SalesPage({ searchParams }: PageProps<"/stock/sale
   const lostRows = aggregate(facts.filter((f) => f.gl_code && lost.includes(f.gl_code)), curFy, 12, (f) => f.gl_code!, (f) => ({ label: f.gl_name }))
     .sort((a, b) => b.prevAmount - a.prevAmount);
 
+  // One point per finished month of this year.
+  const monthSpark = (value: (fm: number) => number, size?: (n: number) => string) => ytd < 2 ? undefined
+    : trend(Array.from({ length: ytd }, (_, i) => ({ date: String(i), value: value(i + 1) })), monthIndexLabel(monthIndex(curFy, 1)), size);
+  const salesIn = monthly(curFy);
+  const buyers = (fm: number) => new Set(facts.filter((f) => f.fiscal_year === curFy && f.fiscal_month === fm && f.qty > 0 && f.gl_code).map((f) => f.gl_code)).size;
   const growth = (cur: number, prev: number) => (prev > 0 ? (cur - prev) / prev : null);
   const limit = filters.customer ? 500 : 50;
 
@@ -66,15 +73,23 @@ export default async function SalesPage({ searchParams }: PageProps<"/stock/sale
       </p>
       <FilterBar filters={filters} groups={options.groups} customers={options.customers} action="/stock/sales" />
       <Figures items={[
-        { label: `Sales to date, FY ${curFy}`, value: money(curAmt), note: `Same months last year ${money(prevAmt)}` },
+        { label: `Sales to date, FY ${curFy}`, value: money(curAmt), note: `Same months last year ${money(prevAmt)}`, spark: monthSpark((m) => salesIn[m - 1], money) },
         { label: "Change on last year", value: <span className={curAmt >= prevAmt ? "up" : "down"}>{pct(growth(curAmt, prevAmt))}</span> },
-        { label: "Customers buying this year", value: qty(curCust.size), note: `${qty(prevCustAll.size)} in all of FY ${ctx.previousFy}` },
+        { label: "Customers buying this year", value: qty(curCust.size), note: `${qty(prevCustAll.size)} in all of FY ${ctx.previousFy}`, spark: monthSpark(buyers) },
         { label: "New customers", value: qty(fresh.length), note: "Did not buy last year" },
         { label: "Not back yet", value: qty(lost.length), note: "Bought last year, not this year" },
       ]} />
       <div className="panel band">
         <h2>Monthly sales amount</h2>
         <BarChart previous={monthly(ctx.previousFy ?? "")} current={monthly(curFy)} previousLabel={`FY ${ctx.previousFy}`} currentLabel={`FY ${curFy}`} format={(n) => (n >= 1e5 ? `${qty(Math.round(n / 1e5))}L` : qty(n))} title="Monthly sales amount, both years" />
+      </div>
+      <div className="d-cards">
+        <Card title="Top customers this year">
+          <HBars rows={customers.slice(0, 8).filter((r) => r.amount > 0).map((r) => ({ label: r.label, value: r.amount, text: money(r.amount) }))} empty="No sales." />
+        </Card>
+        <Card title="Top products this year">
+          <HBars rows={products.slice(0, 8).filter((r) => r.amount > 0).map((r) => ({ label: r.label, value: r.amount, text: money(r.amount) }))} empty="No sales." />
+        </Card>
       </div>
       <div className="grid2">
         <section>

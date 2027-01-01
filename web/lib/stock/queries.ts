@@ -190,6 +190,30 @@ export async function loadPlans(f: Filters, ctx: Context): Promise<PlannedProduc
   });
 }
 
+/** How many products were in stock, and how many negative, at the end of each finished month of this year. */
+export async function loadStockHistory(f: Filters, ctx: Context) {
+  if (!ctx.currentFy || ctx.currentMonth === null) return [];
+  const sql = db();
+  const only = await getReportGroups();
+  const rows = await sql`
+    select t.product_code, t.fiscal_month::int as fiscal_month, sum(t.qty * t.direction)::float8 as qty
+    from stock_txn t join stock_product p on p.product_code = t.product_code
+    where t.fiscal_year = ${ctx.currentFy} and ${productWhere(f, only)}
+    group by 1, 2
+    order by 2`;
+  const done = (ctx.currentMonth - monthIndex(ctx.currentFy, 1)); // months before the current one
+  const balance = new Map<string, number>();
+  const out: { month: number; inStock: number; negative: number }[] = [];
+  let next = 0;
+  for (let m = 1; m <= done; m++) {
+    // Month 0 is the opening balance.
+    for (; next < rows.length && rows[next].fiscal_month <= m; next++) balance.set(rows[next].product_code, (balance.get(rows[next].product_code) ?? 0) + rows[next].qty);
+    const all = [...balance.values()].map((n) => Math.round(n * 1000) / 1000);
+    out.push({ month: monthIndex(ctx.currentFy, m), inStock: all.filter((n) => n > 0).length, negative: all.filter((n) => n < 0).length });
+  }
+  return out;
+}
+
 export type MonthlyProduct = ProductRow & { previous: number[]; current: number[] };
 
 /** Net sales quantity by fiscal month for both years, per product. */
