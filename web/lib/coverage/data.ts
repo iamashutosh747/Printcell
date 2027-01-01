@@ -19,4 +19,5 @@ async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
 
 export const getDashboard = (fy: string[]) => rpc<Dashboard>("cov_dashboard", { p_fy: fy });
 export const getMachineDays = (serial: string, fy: string[]) => rpc<MachineDays>("cov_machine_days", { p_serial: serial, p_fy: fy });
+export const getDailyTotals = (fy: string[]) => rpc<{ day: string; clicks: number; toners: number }[]>("cov_daily_totals", { p_fy: fy });
 export const getDispatch = (fy: string) => rpc<Dispatch>("cov_dispatch_compare", { p_fy: fy });

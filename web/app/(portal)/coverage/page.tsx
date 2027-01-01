@@ -1,8 +1,10 @@
 import { NotSetUp, Periods, Swatches } from "@/components/coverage/parts";
 import { UsageTable } from "@/components/coverage/usage-table";
-import { getDashboard, hasToken } from "@/lib/coverage/data";
+import { getDailyTotals, getDashboard, hasToken } from "@/lib/coverage/data";
 import { fmt, modelName, resolveFy } from "@/lib/coverage/rules";
-import { Card, HBars } from "@/components/dash";
+import { BS_MONTHS, toBS } from "@/lib/tasks/rules";
+import { trend } from "@/lib/spark";
+import { Card, HBars, Kpis } from "@/components/dash";
 import { requireApp } from "@/lib/session";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ fy?: string; sort?: string }> }) {
@@ -11,7 +13,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const sp = await searchParams;
   const boot = await getDashboard([]);
   const { key, codes, current, last } = resolveFy(sp.fy, boot.fys);
-  const data = await getDashboard(codes);
+  // Without the daily totals the page simply shows no monthly figures.
+  const [data, daily] = await Promise.all([getDashboard(codes), getDailyTotals(codes).catch(() => [])]);
+  // Finished Nepali months only: the month of the newest day is still filling up.
+  const byMonth = new Map<string, { label: string; clicks: number; toners: number }>();
+  for (const d of daily) {
+    const b = toBS(d.day), key = `${b.y}-${b.m}`;
+    const m = byMonth.get(key) ?? { label: `${BS_MONTHS[b.m - 1]} ${b.y}`, clicks: 0, toners: 0 };
+    m.clicks += Number(d.clicks); m.toners += Number(d.toners);
+    byMonth.set(key, m);
+  }
+  const months = [...byMonth.values()].slice(0, -1);
+  const latest = months[months.length - 1];
+  const spark = (key: "clicks" | "toners") => latest && trend(months.map((m) => ({ date: m.label, value: m[key] })), months[0].label);
   const rows = data.machines;
   const sum = (k: "total_clicks" | "toner_k" | "toner_c" | "toner_m" | "toner_y") => rows.reduce((s, r) => s + Number(r[k]), 0);
   const missing = data.scope_total - rows.length;
@@ -40,6 +54,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         { value: fmt(sum("toner_m"), 1), label: "M toners used", ink: "var(--t-m)" },
         { value: fmt(sum("toner_y"), 1), label: "Y toners used", ink: "var(--t-y)" },
       ]} />
+
+      {latest && (
+        <>
+          <Kpis items={[
+            { label: `Clicks in ${latest.label}`, value: fmt(latest.clicks), note: "last finished month", spark: spark("clicks") },
+            { label: `Toners used in ${latest.label}`, value: fmt(latest.toners, 1), note: "all colours", spark: spark("toners") },
+          ]} />
+          <div className="d-cards">
+            <Card title="Clicks by Nepali month" wide>
+              <HBars rows={months.slice(-12).map((m) => ({ label: m.label, value: m.clicks, text: fmt(m.clicks) }))} />
+            </Card>
+          </div>
+        </>
+      )}
 
       {rows.length > 0 && (
         <div className="d-cards">
