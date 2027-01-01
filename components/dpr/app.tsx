@@ -119,7 +119,7 @@ export function DprApp() {
         </div>
       )}
       {data.role !== "agent" && view === (data.role === "pdc" ? "sent" : "customers") && <div className="d-cards"><ChequesByMonth today={data.today} /></div>}
-      {view === "customers" && data.role !== "pdc" && <StatusSinceFriday />}
+      {view === "customers" && data.role !== "pdc" && <StatusSinceFriday canPickAgent={data.role !== "agent"} />}
       {view === "customers" && <Customers data={data} onToast={setToast} />}
       {view === "pdc" && <Cheques data={{ ...data, pdcs: cheques }} company="pc" error={saveError} onSent={setSent} />}
       {view === "sent" && <Sent today={data.today} company="pc" />}

@@ -3,22 +3,24 @@
 // Print Cell customers whose status is different from last Friday's.
 import { useEffect, useState } from "react";
 import { fetchStatusChanges, type StatusChanges } from "@/lib/dpr/data";
-import { STATUSES, fmtDate, type Status } from "@/lib/dpr/rules";
+import { STATUSES, agentMatch, agentNames, fmtDate, type Status } from "@/lib/dpr/rules";
 import { Card } from "../dash";
+import { AgentSelect } from "./parts";
 
 const dot = (s: Status) => <i className="st-dot" style={{ background: `var(--s-${s.toLowerCase()})` }} />;
 const name = (s: Status | null, none: string) => (s ? <>{dot(s)}{s}</> : <span className="st-none">{none}</span>);
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 /** Shows nothing until the database has dpr_status_changes(). */
-export function StatusSinceFriday() {
+export function StatusSinceFriday({ canPickAgent }: { canPickAgent: boolean }) {
   const [data, setData] = useState<StatusChanges | null>(null);
   useEffect(() => { fetchStatusChanges().then(setData, () => {}); }, []);
-  return data && <StatusChangesCard data={data} />;
+  return data && <StatusChangesCard data={data} canPickAgent={canPickAgent} />;
 }
 
-export function StatusChangesCard({ data }: { data: StatusChanges }) {
-  const { customers } = data;
+export function StatusChangesCard({ data, canPickAgent }: { data: StatusChanges; canPickAgent: boolean }) {
+  const [agent, setAgent] = useState("");
+  const customers = data.customers.filter((c) => agentMatch(c, agent));
   const moved = customers.filter((c) => c.was !== c.now);
   const changed = moved.filter((c) => c.was && c.now).length;
   const added = moved.filter((c) => !c.was).length, cleared = moved.filter((c) => !c.now).length;
@@ -31,6 +33,7 @@ export function StatusChangesCard({ data }: { data: StatusChanges }) {
   return (
     <div className="d-cards">
       <Card title={`Status changes since ${fmtDate(data.since)}`} wide>
+        {canPickAgent && <p className="st-pick"><AgentSelect value={agent} onChange={setAgent} names={agentNames(data.customers)} hasNone={data.customers.some((c) => !c.agent_name)} /></p>}
         <p className="st-sum"><b>{changed}</b> {changed === 1 ? "customer" : "customers"} changed status. {added} new and {cleared} cleared.</p>
         <div className="st-wrap">
           <table className="st-table">
