@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { COMPANY, money, NO_AGENT, type CompanyFilter } from "@/lib/dpr/rules";
+import { money, NO_AGENT } from "@/lib/dpr/rules";
 
 export const Money = ({ n }: { n: number | string | null }) => <td className={`num${Number(n) < 0 ? " neg" : ""}`}>{money(n)}</td>;
 
@@ -34,15 +34,6 @@ export function AgentSelect({ value, onChange, names, hasNone }: { value: string
       <option value="">All agents</option>
       {names.map((n) => <option key={n} value={n}>{n}</option>)}
       {hasNone && <option value={NO_AGENT}>No agent</option>}
-    </select>
-  );
-}
-export function CompanySelect({ value, onChange }: { value: CompanyFilter; onChange: (v: CompanyFilter) => void }) {
-  return (
-    <select aria-label="Company" value={value} onChange={(e) => onChange(e.target.value as CompanyFilter)}>
-      <option value="all">Both companies</option>
-      <option value="pc">{COMPANY.pc}</option>
-      <option value="biz">{COMPANY.biz}</option>
     </select>
   );
 }

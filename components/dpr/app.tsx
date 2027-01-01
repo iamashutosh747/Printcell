@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { fetchBizCheques, fetchReport, setBizSent, setChequeSent } from "@/lib/dpr/data";
-import { chequeKey, fmtDate, type Cheque, type CompanyFilter, type Report } from "@/lib/dpr/rules";
+import { fetchReport, setChequeSent } from "@/lib/dpr/data";
+import { chequeKey, fmtDate, type Cheque, type Report } from "@/lib/dpr/rules";
 import { ROLE_VIEWS, type View } from "@/lib/dpr/views";
 import { Customers } from "./customers";
 import { Cheques } from "./cheques";
@@ -20,9 +20,6 @@ export function DprApp() {
   const [error, setError] = useState("");
   const [view, setView] = useState<View | null>(null);
   const asked = useSearchParams().get("view") as View | null; // picked in the DPR menu
-  const [biz, setBiz] = useState<{ pdcs: Cheque[]; synced_at: string | null } | null>(null);
-  const [bizError, setBizError] = useState("");
-  const [company, setCompany] = useState<CompanyFilter>("all");
   const [toast, setToast] = useState<Toast | null>(null);
   const [saveError, setSaveError] = useState("");
   const trends = useTrends(!!data);
@@ -34,12 +31,6 @@ export function DprApp() {
       // A tick still being saved would be overwritten by an older answer.
       if (pending.current) return;
       setData(d);
-      if (d.role !== "agent") {
-        try {
-          const b = await fetchBizCheques();
-          if (!pending.current) { setBiz(b); setBizError(""); }
-        } catch { setBizError("Couldn't load Biz Print cheques. They are missing from this list."); }
-      }
       setError("");
     } catch (e) {
       const denied = /invalid access code/i.test((e as Error).message);
@@ -75,7 +66,6 @@ export function DprApp() {
   const mark = (key: string, sent: boolean) => {
     const tick = (p: Cheque) => (chequeKey(p) === key ? { ...p, sent } : p);
     setData((d) => d && { ...d, pdcs: d.pdcs.map(tick) });
-    setBiz((b) => b && { ...b, pdcs: b.pdcs.map(tick) });
   };
 
   async function setSent(p: Cheque, sent: boolean, quiet = false) {
@@ -84,7 +74,7 @@ export function DprApp() {
     setSaveError("");
     pending.current++;
     try {
-      await (p.company === "biz" ? setBizSent(p, sent) : setChequeSent(p.v_number, sent));
+      await setChequeSent(p.v_number, sent);
       if (!quiet) setToast({ text: sent ? `Marked as sent: ${p.customer_name}` : "Marked as not sent", undo: () => setSent(p, !sent, true) });
     } catch {
       mark(key, !sent);
@@ -105,12 +95,12 @@ export function DprApp() {
 
   const stamp = (at: string) => new Date(at).toLocaleString("en-GB", { timeZone: "Asia/Kathmandu", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
   const refreshed = data.refreshed_at && stamp(data.refreshed_at);
-  const cheques = [...data.pdcs.map((p): Cheque => ({ ...p, company: "pc" })), ...(biz?.pdcs ?? [])];
+  const cheques = data.pdcs.map((p): Cheque => ({ ...p, company: "pc" }));
 
   return (
     <div className="dpr">
       <div className="topline">
-        <span className="fresh">Data of {fmtDate(data.report_date)}{refreshed ? `, updated ${refreshed}` : ""}{view !== "customers" && biz?.synced_at ? `. Biz Print updated ${stamp(biz.synced_at)}` : ""}</span>
+        <span className="fresh">Data of {fmtDate(data.report_date)}{refreshed ? `, updated ${refreshed}` : ""}</span>
       </div>
 
       {view === "customers" && data.role !== "pdc" && (
@@ -129,8 +119,8 @@ export function DprApp() {
       )}
       {data.role !== "agent" && view === (data.role === "pdc" ? "sent" : "customers") && <div className="d-cards"><ChequesByMonth today={data.today} /></div>}
       {view === "customers" && <Customers data={data} onToast={setToast} />}
-      {view === "pdc" && <Cheques data={{ ...data, pdcs: cheques }} company={company} onCompany={setCompany} error={saveError || (company === "pc" ? "" : bizError)} onSent={setSent} />}
-      {view === "sent" && <Sent today={data.today} company={company} onCompany={setCompany} />}
+      {view === "pdc" && <Cheques data={{ ...data, pdcs: cheques }} company="pc" error={saveError} onSent={setSent} />}
+      {view === "sent" && <Sent today={data.today} company="pc" />}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

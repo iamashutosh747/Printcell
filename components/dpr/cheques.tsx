@@ -3,16 +3,16 @@
 import { useState } from "react";
 import { chequesPdf } from "@/lib/dpr/exports";
 import {
-  COMPANY, WHEN_ORDER, agentMatch, agentNames, chequeKey, chequeWhen, chequeWindow, fmtDate, matchesTerms, money, plural, sum, type Cheque, type CompanyFilter, type Report, type When,
+  WHEN_ORDER, agentMatch, agentNames, chequeKey, chequeWhen, chequeWindow, fmtDate, matchesTerms, money, plural, sum, type Cheque, type Company, type Report, type When,
 } from "@/lib/dpr/rules";
-import { AgentSelect, CompanySelect, Money, Search, agentText } from "./parts";
+import { AgentSelect, Money, Search, agentText } from "./parts";
 
 const WHEN_COLOUR: Record<When, string> = { Overdue: "var(--s-red)", Today: "var(--s-yellow)", Tomorrow: "var(--s-blue)" };
 const dot = (w: When) => ({ "--i": WHEN_COLOUR[w] }) as React.CSSProperties;
 const SENT = { all: "All", unsent: "Not sent yet", sent: "Sent" } as const;
 
-export function Cheques({ data, company, onCompany, error, onSent }: {
-  data: Report; company: CompanyFilter; onCompany: (c: CompanyFilter) => void; error: string; onSent: (p: Cheque, sent: boolean) => void;
+export function Cheques({ data, company, error, onSent }: {
+  data: Pick<Report, "pdcs" | "today">; company: Company; error: string; onSent: (p: Cheque, sent: boolean) => void;
 }) {
   const [q, setQ] = useState("");
   const [agent, setAgent] = useState("");
@@ -21,7 +21,7 @@ export function Cheques({ data, company, onCompany, error, onSent }: {
   const [busy, setBusy] = useState(false);
   const [exportError, setExportError] = useState("");
 
-  const all = chequeWindow(data.pdcs.filter((p) => company === "all" || p.company === company));
+  const all = chequeWindow(data.pdcs);
   const base = all.filter((p) => agentMatch(p, agent));
   const rows = base.filter((p) => matchesTerms([p.customer_name, p.v_number, p.cheque_no], q) &&
     (when === "all" || chequeWhen(p) === when) && (sent === "all" || (sent === "sent") === p.sent));
@@ -43,7 +43,6 @@ export function Cheques({ data, company, onCompany, error, onSent }: {
       <header className="bar">
         <h1>Cheques to send</h1>
         <Search value={q} onChange={setQ} placeholder="Customer, PDC no. or cheque no." label="Find a cheque" />
-        <CompanySelect value={company} onChange={(c) => { onCompany(c); setAgent(""); }} />
         <AgentSelect value={agent} onChange={setAgent} names={agentNames(all)} hasNone={all.some((p) => !p.agent_name)} />
         <button type="button" className="btn quiet" disabled={busy} onClick={exportPdf}>{busy ? "Preparing…" : "Export PDF"}</button>
       </header>
@@ -74,7 +73,7 @@ export function Cheques({ data, company, onCompany, error, onSent }: {
                 return (
                   <tr key={`${chequeKey(p)}-${i}`} className={p.sent ? "is-sent" : undefined}>
                     <td className="chk"><input type="checkbox" checked={p.sent} aria-label={`Sent: ${p.customer_name} ${p.cheque_no || ""}`} onChange={(e) => onSent(p, e.target.checked)} /></td>
-                    <td className="cust"><span>{p.customer_name}</span><small>{company === "all" && p.company ? `${COMPANY[p.company]} · ` : ""}{p.v_number}{p.agent_name ? ` · ${p.agent_name}` : ""}</small>{p.class_name && <small className="m-only">{p.class_name}</small>}</td>
+                    <td className="cust"><span>{p.customer_name}</span><small>{p.v_number}{p.agent_name ? ` · ${p.agent_name}` : ""}</small>{p.class_name && <small className="m-only">{p.class_name}</small>}</td>
                     {showClass && <td className="d-only">{p.class_name || "–"}</td>}
                     <td className="d-only">{p.cheque_no || p.v_number || "–"}</td>
                     <td>{fmtDate(p.cheque_date, true)}<br /><span className={`when${w === "Overdue" ? " over" : ""}`} style={dot(w)}>{w === "Overdue" ? `${plural(p.age!, "day")} late` : w}</span></td>

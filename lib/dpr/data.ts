@@ -1,6 +1,7 @@
 // DPR reads and writes. The database functions check the signed-in person's DPR role (p_code is only
 // for the old site's access codes, so it is always null here).
 import { supabaseBrowser } from "@/lib/supabase/client";
+import type { BizReport } from "./biz";
 import type { Cheque, Report, SentCheque } from "./rules";
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
@@ -29,6 +30,8 @@ export const setBizSent = (p: Cheque, sent: boolean) =>
   bizRpc("dpr_bizprint_set_sent", { p_v_number: p.v_number, p_gl_code: p.gl_code, p_agent: p.agent_name, p_sent: sent });
 export const fetchBizSent = async (from: string, to: string) =>
   ((await bizRpc<SentCheque[] | null>("dpr_bizprint_sent_list", { p_from: from, p_to: to })) ?? []).map((r): SentCheque => ({ ...r, company: "biz" }));
+export const fetchBizReport = () => bizRpc<BizReport>("dpr_bizprint_report");
+export const setCreditDays = (glCode: string, days: number) => bizRpc("dpr_bizprint_set_credit_days", { p_gl_code: glCode, p_days: days });
 export type TrendDay = { date: string; total: number | null; over90: number | null; overdue: number; overdue_amount: number };
 export async function fetchTrends() {
   const { data, error } = await supabaseBrowser().rpc("dpr_trends");

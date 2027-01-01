@@ -10,6 +10,7 @@ export type Me = {
   tasks: { role: string } | null;
   csrc: { role: string } | null;
   dpr: { role: "full" | "pdc" | "agent"; agent_name: string | null; can_export: boolean } | null;
+  dpr_biz: { role: "full" | "pdc" } | null;
   coverage: { username: string } | null;
   stock: { role: "stock" | "view" | "full" } | null;
   tbo: { role: "viewer" | "editor" | "admin" } | null;

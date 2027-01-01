@@ -114,8 +114,8 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const hasDpr = !!home?.dpr?.statuses;
   useEffect(() => { if (hasDpr) fetchReport().then(setReport).catch(() => setReport(null)); }, [hasDpr]);
   const trends = useTrends(!!hasDpr);
-  const hasCheques = !!home?.dpr?.cheques;
-  useEffect(() => { if (hasCheques) fetchBizCheques().then((d) => setBiz(d.pdcs)).catch(() => setBiz("error")); }, [hasCheques]);
+  const hasBiz = apps.includes("dpr_biz");
+  useEffect(() => { if (hasBiz) fetchBizCheques().then((d) => setBiz(d.pdcs)).catch(() => setBiz("error")); }, [hasBiz]);
   const hasTbo = apps.includes("tbo");
   useEffect(() => {
     if (!hasTbo) return;
@@ -174,7 +174,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
     setChipStatus(next);
   }, [home, tasks, calls, cov, stock, openN, lateN, redStatus]);
 
-  const keys = apps.filter((k) => k === "stock" || (home && (home as unknown as Record<string, unknown>)[k]));
+  const keys = apps.filter((k) => k === "stock" || k === "dpr_biz" || (home && (home as unknown as Record<string, unknown>)[k]));
 
   const taskPanel = (o: TaskOcc, isLate: boolean) => open({
     key: `task-${occKey(o)}`, title: o.task.name, band: "var(--m)",
@@ -262,23 +262,11 @@ export function Today({ apps }: { apps: AppKey[] }) {
     const d = home!.dpr!;
     const asOf = d.report_date ? `report of ${fmtADShort(d.report_date, false)}` : "";
     const ch = d.cheques;
-    const bizFig = (kind: "overdue" | "today" | "tomorrow", list: Cheque[]) => {
-      const rows = list.filter((p) => chequeWhen(p)?.toLowerCase() === kind);
-      return (
-        <button type="button" className={`fig${kind === "overdue" && rows.length ? " bad" : ""}`}
-          onClick={() => bizChequePanel(open, kind, rows.map((p) => ({ customer: p.customer_name ?? "–", gl_code: p.gl_code, cheque_no: p.cheque_no, cheque_date: p.cheque_date, amount: p.amount })))}>
-          <b>{rows.length}</b> {kind === "overdue" ? `${rows.length === 1 ? "cheque" : "cheques"} overdue` : kind === "today" ? "due today" : "tomorrow"}
-        </button>
-      );
-    };
     const foot = ch ? (
       <>
-        {biz && <span className="co">Print Cell</span>}
         <button type="button" className={`fig${ch.overdue ? " bad" : ""}`} onClick={() => chequePanel(open, "overdue")}><b>{ch.overdue}</b> {ch.overdue === 1 ? "cheque" : "cheques"} overdue</button>
         <button type="button" className="fig" onClick={() => chequePanel(open, "today")}><b>{ch.today}</b> due today</button>
         <button type="button" className="fig" onClick={() => chequePanel(open, "tomorrow")}><b>{ch.tomorrow}</b> tomorrow</button>
-        {biz && <><i className="brk" /><span className="co">Biz Print</span></>}
-        {biz === "error" ? <span>couldn&apos;t load</span> : biz && <>{bizFig("overdue", biz)}{bizFig("today", biz)}{bizFig("tomorrow", biz)}</>}
       </>
     ) : null;
     if (!d.statuses) { // PDC-only access: cheques are the whole story
@@ -293,6 +281,23 @@ export function Today({ apps }: { apps: AppKey[] }) {
           const n = by.get(status)?.n ?? 0, due = by.get(status)?.due ?? 0;
           return { label: status, value: n, swatch: ink, text: `${n} · Rs ${short(due)}`, onClick: n ? () => statusPanel(open, status) : undefined };
         })} />
+      </Area>
+    );
+  }
+
+  function bizArea() {
+    const bizFig = (kind: "overdue" | "today" | "tomorrow", list: Cheque[]) => {
+      const rows = list.filter((p) => chequeWhen(p)?.toLowerCase() === kind);
+      return (
+        <button type="button" className={`fig${kind === "overdue" && rows.length ? " bad" : ""}`}
+          onClick={() => bizChequePanel(open, kind, rows.map((p) => ({ customer: p.customer_name ?? "–", gl_code: p.gl_code, cheque_no: p.cheque_no, cheque_date: p.cheque_date, amount: p.amount })))}>
+          <b>{rows.length}</b> {kind === "overdue" ? `${rows.length === 1 ? "cheque" : "cheques"} overdue` : kind === "today" ? "due today" : "tomorrow"}
+        </button>
+      );
+    };
+    return (
+      <Area k="dpr_biz" key="dpr_biz" title="Biz Print cheques" sum="" foot={Array.isArray(biz) ? <>{bizFig("overdue", biz)}{bizFig("today", biz)}{bizFig("tomorrow", biz)}</> : null}>
+        <p className="empty-note">{biz === "error" ? "Couldn’t load Biz Print cheques." : !biz ? "Loading…" : "Pick a figure below to see the cheques."}</p>
       </Area>
     );
   }
@@ -362,7 +367,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
     );
   }
 
-  const make = { tasks: tasksArea, csrc: csrcArea, dpr: dprArea, coverage: coverageArea, stock: stockArea } as const;
+  const make = { tasks: tasksArea, csrc: csrcArea, dpr: dprArea, dpr_biz: bizArea, coverage: coverageArea, stock: stockArea } as const;
   const [, month, day] = today.split("-").map(Number);
 
   // Headline figures and the "needs attention" list, from whatever this person can see.
@@ -371,7 +376,7 @@ export function Today({ apps }: { apps: AppKey[] }) {
   const overdueRs = report?.pdcs.filter((p) => (p.age ?? 0) > 0).reduce((s, p) => s + Number(p.amount), 0) ?? 0;
   if (d?.statuses) {
     const due = d.statuses.reduce((s, r) => s + Number(r.due), 0), n = d.statuses.reduce((s, r) => s + r.n, 0);
-    kpis.push({ label: "Outstanding (DPR)", value: `Rs ${short(due)}`, note: plural(n, "customer", "customers"), href: "/dpr", spark: spark(trends, "total") });
+    kpis.push({ label: "Outstanding (Print Cell)", value: `Rs ${short(due)}`, note: plural(n, "customer", "customers"), href: "/dpr", spark: spark(trends, "total") });
   }
   if (d?.cheques) {
     kpis.push({ label: "Cheques overdue", value: d.cheques.overdue, note: overdueRs ? `Rs ${short(overdueRs)} · ${d.cheques.today} due today` : `${d.cheques.today} due today`, tone: d.cheques.overdue ? "bad" : undefined, href: "/dpr", spark: spark(trends, "overdue", false) });

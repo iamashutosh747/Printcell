@@ -13,6 +13,7 @@ type Account = { id: string; username: string; full_name: string; role: string; 
 type User = {
   id: string; username: string; full_name: string; is_admin: boolean; active: boolean; password_set: boolean; last_sign_in: string | null;
   csrc_user_id: string | null; task_user_id: string | null; coverage_user: string | null; coverage_access: boolean;
+  dpr_biz_role: "full" | "pdc" | null;
   dpr_role: "full" | "pdc" | "agent" | null; dpr_agent_name: string | null; dpr_can_export: boolean;
   stock_role: "stock" | "view" | "full" | null; tbo_role: string | null;
   staff_type: "management" | "sales" | "engineer" | null;
@@ -43,7 +44,8 @@ function Access({ u, roster }: { u: User; roster: Roster }) {
   const apps: [string, string, string | null][] = [
     ["var(--m)", "Tasks", account(roster.task_accounts, u.task_user_id)],
     ["var(--c)", "CSRC", account(roster.csrc_accounts, u.csrc_user_id)],
-    ["var(--y)", "DPR", u.dpr_role ? (u.dpr_role === "agent" ? `agent ${u.dpr_agent_name}` : DPR_LABEL[u.dpr_role].toLowerCase()) + (u.dpr_can_export ? ", export" : "") : null],
+    ["var(--y)", "DPR - Print Cell", u.dpr_role ? (u.dpr_role === "agent" ? `agent ${u.dpr_agent_name}` : DPR_LABEL[u.dpr_role].toLowerCase()) + (u.dpr_can_export ? ", export" : "") : null],
+    ["var(--o)", "DPR - Biz Print", u.staff_type === "sales" && !u.is_admin ? null : u.is_admin ? "full report" : u.dpr_biz_role ? DPR_LABEL[u.dpr_biz_role].toLowerCase() : null],
     ["var(--g)", "Coverage", u.coverage_access || covLinked ? "can open" : null],
     ["var(--o)", "Stock", u.stock_role ? STOCK_LABEL[u.stock_role] : null],
     ["var(--v)", "Digital TBO", u.tbo_role],
@@ -58,7 +60,7 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
   const [f, setF] = useState(() => ({
     full_name: u?.full_name ?? "", username: u?.username ?? "", password: "", active: u ? u.active : true, is_admin: u?.is_admin ?? false,
     task_user_id: u?.task_user_id ?? "", csrc_user_id: u?.csrc_user_id ?? "", coverage: u?.coverage_access ? "yes" : "",
-    staff_type: u?.staff_type ?? "", stock_role: u?.stock_role ?? "", tbo_role: u?.tbo_role ?? "", dpr_role: u?.dpr_role ?? "", dpr_agent_name: u?.dpr_agent_name ?? "", dpr_can_export: !!u?.dpr_can_export,
+    staff_type: u?.staff_type ?? "", stock_role: u?.stock_role ?? "", tbo_role: u?.tbo_role ?? "", dpr_role: u?.dpr_role ?? "", dpr_biz_role: u?.dpr_biz_role ?? "", dpr_agent_name: u?.dpr_agent_name ?? "", dpr_can_export: !!u?.dpr_can_export,
   }));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,7 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
         staff_type: f.staff_type || null,
         csrc_user_id: f.csrc_user_id || null, task_user_id: f.task_user_id || null, coverage_access: f.coverage === "yes",
         stock_role: f.stock_role || null, tbo_role: f.tbo_role || null,
+        dpr_biz_role: f.dpr_biz_role || null,
         dpr_role: f.dpr_role || null, dpr_agent_name: f.dpr_agent_name || null, dpr_can_export: f.dpr_can_export,
       } });
       onSaved(user);
@@ -126,9 +129,11 @@ function Editor({ u, roster, self, onSaved, close }: { u: User | null; roster: R
       <div className="grid">
         {select("e-tasks", <>{dot("var(--m)")}Tasks account</>, "task_user_id", accounts(roster.task_accounts, "task_user_id", ["maker", "admin"]))}
         {select("e-csrc", <>{dot("var(--c)")}CSRC account</>, "csrc_user_id", accounts(roster.csrc_accounts, "csrc_user_id", ["engineer", "manager"]))}
-        {select("e-dpr", <>{dot("var(--y)")}DPR access</>, "dpr_role", opts([["", "No access"], ["full", "Full report"], ["pdc", "PDC cheques only"], ["agent", "One agent's customers"]]))}
+        {select("e-dpr", <>{dot("var(--y)")}DPR - Print Cell</>, "dpr_role", opts([["", "No access"], ["full", "Full report"], ["pdc", "PDC cheques only"], ["agent", "One agent's customers"]]))}
         {f.dpr_role === "agent" && select("e-agent", "Agent", "dpr_agent_name", opts([["", "Pick an agent"], ...roster.dpr_agents.map((n) => [n, n] as [string, string])]))}
         {f.dpr_role && <div className="checks"><label className="check"><input type="checkbox" checked={f.dpr_can_export} onChange={(e) => set({ dpr_can_export: e.target.checked })} /> Can export DPR lists to PDF</label></div>}
+        <div>{select("e-dprbiz", <>{dot("var(--o)")}DPR - Biz Print</>, "dpr_biz_role", opts([["", "No access"], ["full", "Full report"], ["pdc", "PDC cheques only"]]))}
+          {(f.is_admin || f.staff_type === "sales") && <p className="hint">{f.is_admin ? "Portal admins always have the full report." : "Sales can’t open DPR - Biz Print."}</p>}</div>
         {select("e-coverage", <>{dot("var(--g)")}Coverage</>, "coverage", opts([["", "No access"], ["yes", "Can open Coverage"]]))}
         {select("e-stock", <>{dot("var(--o)")}Stock</>, "stock_role", opts([["", "No access"], ["stock", "Stock and reorder only"], ["view", "All reports, view only"], ["full", "Full: reports, imports and settings"]]))}
         {select("e-tbo", <>{dot("var(--v)")}Digital TBO</>, "tbo_role", opts([["", "No access"], ["viewer", "Viewer"], ["editor", "Editor"], ["admin", "Admin"]]))}
