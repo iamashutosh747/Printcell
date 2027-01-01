@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { fetchBizCheques, fetchBizReport, setBizSent, setBillLimit, setCreditDays } from "@/lib/dpr/data";
+import { fetchBizCheques, fetchBizReport, fetchBizTrends, setBizSent, setBillLimit, setCreditDays, type BizTrendDay } from "@/lib/dpr/data";
 import type { BizReport } from "@/lib/dpr/biz";
 import { chequeKey, type Cheque } from "@/lib/dpr/rules";
 import { BIZ_VIEWS, type BizView } from "@/lib/dpr/views";
 import type { Toast } from "./app";
 import { BizCustomers } from "./biz-customers";
+import { BizDashboard } from "./biz-dash";
 import { Cheques } from "./cheques";
 import { Sent } from "./sent";
 
@@ -20,6 +21,7 @@ export function BizApp({ role }: { role: "full" | "pdc" }) {
   const allowed = BIZ_VIEWS[role];
   const [view, setView] = useState<BizView | null>(null);
   const [report, setReport] = useState<BizReport | null>(null);
+  const [trends, setTrends] = useState<Record<"digital" | "paper", BizTrendDay[]> | null>(null);
   const [cheques, setCheques] = useState<{ pdcs: Cheque[]; synced_at: string | null } | null>(null);
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -50,6 +52,8 @@ export function BizApp({ role }: { role: "full" | "pdc" }) {
     }
   }, [needsReport]);
   useEffect(() => { if (view) load(); }, [view, load]);
+  // Without the history the cards simply show no line.
+  useEffect(() => { if (needsReport) fetchBizTrends().then(setTrends).catch(() => setTrends(null)); }, [needsReport]);
 
   useEffect(() => {
     if (!toast) return;
@@ -103,6 +107,7 @@ export function BizApp({ role }: { role: "full" | "pdc" }) {
         {view === "pdc" && cheques?.synced_at && <span className="fresh">Cheques updated {stamp(cheques.synced_at)}</span>}
       </div>
       {error && <p className="msg error" role="alert">{error}</p>}
+      {needsReport && report && <BizDashboard book={view as "digital" | "paper"} report={report} trends={trends?.[view as "digital" | "paper"] ?? []} today={today} />}
       {needsReport && report && <BizCustomers key={view} book={view as "digital" | "paper"} report={report} today={today} onCreditDays={saveCreditDays} onBillLimit={report.bill_limits ? saveBillLimit : undefined} />}
       {view === "pdc" && cheques && <Cheques data={{ pdcs: cheques.pdcs, today }} company="biz" error={saveError} onSent={setSent} />}
       {view === "sent" && <Sent today={today} company="biz" />}
