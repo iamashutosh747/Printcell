@@ -107,9 +107,9 @@ export async function bizExcel(rows: BizCustomer[], book: Book, today: string) {
   const XLSX = await import("xlsx");
   const classes = BOOK_CLASSES[book];
   const parts = ["Dues", "PDCs", "Net", "Overdue bills", "Overdue bill value", "Overdue PDCs", "Overdue PDC value"];
-  const head = ["Customer name", "GL code", "Status", ...(book === "paper" ? ["Credit Days"] : []), "LBP", "Total dues", "Total PDCs", "Net",
+  const head = ["Customer name", "GL code", "Status", book === "paper" ? "Credit Days" : "Click bills allowed", "LBP", "Total dues", "Total PDCs", "Net",
     ...classes.flatMap((c) => parts.map((p) => `${c} ${p}`))];
-  const aoa: (string | number)[][] = [head, ...rows.map((r) => [r.name, r.gl_code, r.status, ...(book === "paper" ? [r.creditDays ?? ""] : []), r.lbp ?? "", r.dues, r.pdc, r.net,
+  const aoa: (string | number)[][] = [head, ...rows.map((r) => [r.name, r.gl_code, r.status, (book === "paper" ? r.creditDays : r.maxBills) ?? "", r.lbp ?? "", r.dues, r.pdc, r.net,
     ...classes.flatMap((name) => {
       const c = r.classes.find((x) => x.name === name);
       return c ? [c.dues, c.pdc, c.net, c.overdueBills, c.overdueValue, c.overduePdcs, c.overduePdcValue] : parts.map(() => 0);
