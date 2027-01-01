@@ -72,7 +72,7 @@ export function customerPanel(open: Open, c: DprCustomer, back?: () => void) {
         {c.agent && <><dt>Agent</dt><dd>{c.agent}</dd></>}
         <dt>Code</dt><dd>{c.gl_code}</dd>
       </dl>
-      <OpenApp href="/dpr" name="DPR" />
+      <OpenApp href="/dpr" name="DPR - Print Cell" />
     </>
   ) });
 }
@@ -114,7 +114,7 @@ function StatusList({ status, open }: { status: string; open: Open }) {
           <tfoot><tr className="tot"><td>{plural(list.length, "customer", "customers")}</td><td className="n">{money(total)}</td><td className="hide-sm" /></tr></tfoot>
         </table>
       ) : <p className="empty-note">No customers in this status.</p>}
-      <OpenApp href="/dpr" name="DPR" />
+      <OpenApp href="/dpr" name="DPR - Print Cell" />
     </>
   );
 }
@@ -128,7 +128,7 @@ function ChequeList({ kind }: { kind: ChequeKind }) {
   if (!list) return <p className="loading">Loading cheques…</p>;
   return <ChequeTable list={list} />;
 }
-function ChequeTable({ list }: { list: Cheque[] }) {
+function ChequeTable({ list, href = "/dpr", name = "DPR - Print Cell" }: { list: Cheque[]; href?: string; name?: string }) {
   if (!list.length) return <p className="empty-note">No cheques here.</p>;
   return (
     <>
@@ -141,7 +141,7 @@ function ChequeTable({ list }: { list: Cheque[] }) {
         </tbody>
         <tfoot><tr className="tot"><td>{plural(list.length, "cheque", "cheques")}</td><td className="hide-sm" /><td /><td className="n">{money(list.reduce((s, c) => s + Number(c.amount || 0), 0))}</td></tr></tfoot>
       </table>
-      <OpenApp href="/dpr" name="DPR" />
+      <OpenApp href={href} name={name} />
     </>
   );
 }
@@ -150,7 +150,7 @@ export const chequePanel = (open: Open, kind: ChequeKind) =>
 
 /** Biz Print's cheques are already on the home screen, so the panel just lists them. */
 export const bizChequePanel = (open: Open, kind: ChequeKind, list: Cheque[]) =>
-  open({ key: `biz-cheques-${kind}`, title: `Biz Print: ${{ overdue: "overdue cheques", today: "cheques due today", tomorrow: "cheques due tomorrow" }[kind]}`, band: "var(--y)", body: <ChequeTable list={list} /> });
+  open({ key: `biz-cheques-${kind}`, title: `Biz Print: ${{ overdue: "overdue cheques", today: "cheques due today", tomorrow: "cheques due tomorrow" }[kind]}`, band: "var(--y)", body: <ChequeTable list={list} href="/dpr_biz" name="DPR - Biz Print" /> });
 
 export function costCentrePanel(open: Open, g: CovGroup, back?: () => void) {
   const rows = [...g.rows].sort((a, b) => b.excess - a.excess);

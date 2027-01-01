@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { fetchBizSent, fetchSent } from "@/lib/dpr/data";
 import { sentExcel } from "@/lib/dpr/exports";
-import { COMPANY, addDays, agentMatch, agentNames, fmtDate, matchesTerms, money, plural, sum, type CompanyFilter, type SentCheque } from "@/lib/dpr/rules";
-import { AgentSelect, CompanySelect, Money, Search } from "./parts";
+import { addDays, agentMatch, agentNames, fmtDate, matchesTerms, money, plural, sum, type Company, type SentCheque } from "@/lib/dpr/rules";
+import { AgentSelect, Money, Search } from "./parts";
 
-export function Sent({ today, company, onCompany }: { today: string; company: CompanyFilter; onCompany: (c: CompanyFilter) => void }) {
+export function Sent({ today, company }: { today: string; company: Company }) {
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [q, setQ] = useState("");
@@ -21,12 +21,9 @@ export function Sent({ today, company, onCompany }: { today: string; company: Co
     let stale = false;
     setLoaded(null);
     setError("");
-    Promise.all([
-      company === "biz" ? [] : fetchSent(from, to).then((r) => r.map((x): SentCheque => ({ ...x, company: "pc" }))),
-      company === "pc" ? [] : fetchBizSent(from, to),
-    ])
-      .then(([pc, biz]) => {
-        if (!stale) setLoaded([...pc, ...biz].sort((a, b) => b.sent_date.localeCompare(a.sent_date) || (a.customer_name || "").localeCompare(b.customer_name || "")));
+    (company === "biz" ? fetchBizSent(from, to) : fetchSent(from, to).then((r) => r.map((x): SentCheque => ({ ...x, company: "pc" }))))
+      .then((list) => {
+        if (!stale) setLoaded([...list].sort((a, b) => b.sent_date.localeCompare(a.sent_date) || (a.customer_name || "").localeCompare(b.customer_name || "")));
       })
       .catch(() => { if (!stale) { setLoaded([]); setError("Couldn't load sent cheques. Check your connection and try again."); } });
     return () => { stale = true; };
@@ -51,7 +48,6 @@ export function Sent({ today, company, onCompany }: { today: string; company: Co
       <header className="bar">
         <h1>Sent cheques</h1>
         <Search value={q} onChange={setQ} placeholder="Customer or cheque no." label="Find a sent cheque" />
-        <CompanySelect value={company} onChange={(c) => { onCompany(c); setAgent(""); }} />
         <AgentSelect value={agent} onChange={setAgent} names={agentNames(loaded ?? [])} hasNone={(loaded ?? []).some((r) => !r.agent_name)} />
         <button type="button" className="btn quiet" disabled={busy} onClick={exportExcel}>{busy ? "Preparing…" : "Export Excel"}</button>
       </header>
@@ -74,7 +70,7 @@ export function Sent({ today, company, onCompany }: { today: string; company: Co
               <tbody>{rows.map((r, i) => (
                 <tr key={i}>
                   <td>{fmtDate(r.sent_date, true)}</td>
-                  <td className="cust"><span>{r.customer_name || "–"}</span><small>{[company === "all" && r.company ? COMPANY[r.company] : "", r.agent_name].filter(Boolean).join(" · ")}</small><small className="m-only">{[r.class_name, r.cheque_no || r.v_number].filter(Boolean).join(" · ")}</small></td>
+                  <td className="cust"><span>{r.customer_name || "–"}</span><small>{r.agent_name}</small><small className="m-only">{[r.class_name, r.cheque_no || r.v_number].filter(Boolean).join(" · ")}</small></td>
                   {showClass && <td className="d-only">{r.class_name || "–"}</td>}
                   <td className="d-only">{r.cheque_no || r.v_number || "–"}</td>
                   <td>{fmtDate(r.cheque_date, true)}</td>

@@ -5,7 +5,7 @@ import { APPS } from "./apps.ts";
 
 const nobody: Me = {
   id: "1", username: "u", full_name: "U", is_admin: false, active: true,
-  tasks: null, csrc: null, dpr: null, coverage: null, stock: null, tbo: null,
+  tasks: null, csrc: null, dpr: null, dpr_biz: null, coverage: null, stock: null, tbo: null,
 };
 
 test("no access unless the database grants the app", () => {

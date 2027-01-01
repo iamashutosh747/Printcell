@@ -101,8 +101,11 @@ function clean(u: Record<string, unknown>) {
   if (stock_role && !STOCK_ROLES.includes(stock_role)) throw new UserError("Pick a Stock access level from the list.");
   const staff_type = u.staff_type ? String(u.staff_type) : null;
   if (staff_type && !STAFF_TYPES.includes(staff_type)) throw new UserError("Pick a staff type from the list.");
+  const dpr_biz_role = u.dpr_biz_role ? String(u.dpr_biz_role) : null;
+  if (dpr_biz_role && !["full", "pdc"].includes(dpr_biz_role)) throw new UserError("Pick a DPR - Biz Print access level from the list.");
   return {
     username, full_name,
+    ...("dpr_biz_role" in u ? { dpr_biz_role } : {}),
     // Only touched when the caller sends it, so an older admin screen can't clear it.
     ...("staff_type" in u ? { staff_type } : {}),
     is_admin: u.is_admin === true,
